@@ -39,10 +39,12 @@ jobs:
       - name: Create build image
         env:
           QBDI_ARCH: ${{ matrix.QBDI_ARCH }}
+          QBDI_CI_X86_SECCOMP_UNCONFINED: '1'
         run: bash ./docker/ci_python_linux/img_build.sh
       - name: Build Wheel for python ${{ matrix.python-version }}
         env:
           QBDI_ARCH: ${{ matrix.QBDI_ARCH }}
+          QBDI_CI_X86_SECCOMP_UNCONFINED: '1'
         run: bash ./docker/ci_python_linux/whl_build.sh ${{ matrix.python-version }}
       - name: Export wheel ${{ matrix.python-version }}
         uses: actions/upload-artifact@v4
