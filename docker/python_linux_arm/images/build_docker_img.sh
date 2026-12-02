@@ -22,12 +22,11 @@ build_python_image() {
 if [[ -n "$PYTHON_VERSION" ]]; then
   build_python_image "$PYTHON_VERSION"
 else
-  build_python_image 3.9
-  build_python_image 3.10
   build_python_image 3.11
   build_python_image 3.12
   build_python_image 3.13
   build_python_image 3.14
+  build_python_image 3.15
 fi
 
 

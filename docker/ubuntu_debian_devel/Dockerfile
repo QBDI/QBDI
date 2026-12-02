@@ -14,7 +14,6 @@ ENV USER="docker" \
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive \
     apt-get install -y --no-install-recommends \
-        adduser \
         bash \
         sudo \
         build-essential \
@@ -38,9 +37,11 @@ RUN apt-get update && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-# create a user and add user in sudo to ease debug
-RUN adduser --disabled-password --gecos '' --home "$HOME" "$USER" && \
-    adduser $USER sudo && \
+# create a user and add it to sudo to ease debug
+RUN echo "$USER:x:1000:1000::$HOME:/bin/bash" >> /etc/passwd && \
+    echo "$USER:x:1000:" >> /etc/group && \
+    mkdir -p "$HOME" && chown 1000:1000 "$HOME" && \
+    sed -i "/^sudo:/ s/$/$USER/" /etc/group && \
     echo '%sudo ALL=(ALL) NOPASSWD:ALL' >> /etc/sudoers
 
 # build / test / install QBDI
