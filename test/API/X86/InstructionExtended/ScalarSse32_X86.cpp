@@ -609,7 +609,7 @@ TEST_CASE_METHOD(APITest, "InstructionExtendedTest_X86-MOVSSmr") {
 }
 
 TEST_CASE_METHOD(APITest, "InstructionExtendedTest_X86-MOVNTSS") {
-  if (!checkFeature("sse")) {
+  if (!checkFeature("sse4a")) {
     return;
   }
   const char source[] = "movntss %xmm0, 0x11(%ebx,%esi,4)\n";
