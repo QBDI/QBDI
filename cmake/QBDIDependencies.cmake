@@ -115,9 +115,9 @@ if(QBDI_TOOLS_PYQBDI)
   prepare_package(
     pybind11
     URL
-    "https://github.com/pybind/pybind11/archive/v3.0.1.zip"
+    "https://github.com/pybind/pybind11/archive/v3.1.0.zip"
     URL_HASH
-    "SHA256=20fb420fe163d0657a262a8decb619b7c3101ea91db35f1a7227e67c426d4c7e"
+    "SHA256=affea1ada7b39fe1d835559fcb78800c7927d514bd480ed01b71b88205a5e536"
     EXCLUDE_FROM_ALL)
   list(APPEND qbdi_deps pybind11)
 endif()
