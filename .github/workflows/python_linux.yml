@@ -1,6 +1,10 @@
 name: PyQBDI Linux package
 
 on:
+  push:
+    branches:
+      - update-python-version
+  pull_request:
   workflow_call:
   workflow_dispatch:
 
