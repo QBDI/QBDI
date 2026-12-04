@@ -59,7 +59,8 @@ void ValidatorEngine::compareState(const QBDI::GPRState *gprStateDbg,
     curLogEntry->errorIDs.push_back(e);
   if ((e = diffGPR(14, gprStateDbg->lr, gprStateInstr->lr)) != -1)
     curLogEntry->errorIDs.push_back(e);
-  if ((e = diffGPR(16, gprStateDbg->cpsr, gprStateInstr->cpsr)) != -1)
+  if ((e = diffGPR(QBDI::REG_FLAG, gprStateDbg->cpsr, gprStateInstr->cpsr)) !=
+      -1)
     curLogEntry->errorIDs.push_back(e);
 
   // FPR
