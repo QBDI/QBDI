@@ -27,11 +27,13 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <vector>
 
 void start_master(Process *debugged, pid_t instrumented, int ctrlfd, int datafd,
                   int stdoutDbg, int stdoutDbi) {
-  const size_t BUFFER_SIZE = 128;
-  char mnemonic[BUFFER_SIZE], disassembly[BUFFER_SIZE];
+  std::vector<char> mnemonic, disassembly;
+  mnemonic.reserve(32);
+  disassembly.reserve(128);
   char *env = nullptr;
   int status;
   FILE *ctrlPipe, *dataPipe;
@@ -100,9 +102,8 @@ void start_master(Process *debugged, pid_t instrumented, int ctrlfd, int datafd,
         error = VALIDATOR_ERR_CTRL_PIPE_LOST;
         break;
       }
-      if (readInstructionEvent(&address, mnemonic, BUFFER_SIZE, disassembly,
-                               BUFFER_SIZE, &gprStateInstr, &fprStateInstr,
-                               &skipDebugger, dataPipe) != 1) {
+      if (readInstructionEvent(&address, mnemonic, disassembly, &gprStateInstr,
+                               &fprStateInstr, &skipDebugger, dataPipe) != 1) {
         QBDI_ERROR("Lost the data pipe, exiting!");
         debugged->continueExecution();
         error = VALIDATOR_ERR_DATA_PIPE_LOST;
@@ -138,9 +139,9 @@ void start_master(Process *debugged, pid_t instrumented, int ctrlfd, int datafd,
         } while (QBDI_GPR_GET(&gprStateDbg, QBDI::REG_PC) !=
                  QBDI_GPR_GET(&gprStateInstr, QBDI::REG_PC));
       }
-      validator.signalNewState(address, mnemonic, disassembly, skipDebugger,
-                               &gprStateDbg, &fprStateDbg, &gprStateInstr,
-                               &fprStateInstr);
+      validator.signalNewState(address, mnemonic.data(), disassembly.data(),
+                               skipDebugger, &gprStateDbg, &fprStateDbg,
+                               &gprStateInstr, &fprStateInstr);
       if (running) {
         debugged->unsetBreakpoint();
       }
