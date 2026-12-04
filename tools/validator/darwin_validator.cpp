@@ -20,6 +20,7 @@
 #include "master.h"
 #include "QBDIPreload.h"
 
+#include <fcntl.h>
 #include <mach/mach.h>
 #include <mach/task.h>
 #include <stdlib.h>
@@ -151,6 +152,11 @@ int QBDI::qbdipreload_on_start(void *main) {
     exit(0);
   }
 
+  int devnullfd = open("/dev/null", O_WRONLY);
+  if (devnullfd == -1) {
+    perror("validator: fail to open /dev/null");
+  }
+
   INSTRUMENTED = fork();
   if (INSTRUMENTED == 0) {
 
@@ -159,7 +165,7 @@ int QBDI::qbdipreload_on_start(void *main) {
     datafd = datafds[1];
     close(ctrlfds[1]);
     close(datafds[0]);
-    if (dup2(outputDBIfds[1], 1) == -1) {
+    if (dup2(outputDBIfds[1], 1) == -1 or dup2(devnullfd, 2) == -1) {
       perror("instrumented: fail to dup2");
     }
     close(outputDBIfds[0]);
@@ -168,6 +174,7 @@ int QBDI::qbdipreload_on_start(void *main) {
     close(outputDBGfds[1]);
     close(dummyfds[0]);
     close(dummyfds[1]);
+    close(devnullfd);
 
     QBDI::qbdipreload_hook_main(main);
     return QBDIPRELOAD_NO_ERROR;
@@ -178,7 +185,8 @@ int QBDI::qbdipreload_on_start(void *main) {
 
     ROLE = Role::Debugged;
     if (dup2(dummyfds[0], ctrlfds[0]) == -1 or
-        dup2(dummyfds[1], datafds[1]) == -1 or dup2(outputDBGfds[1], 1) == -1) {
+        dup2(dummyfds[1], datafds[1]) == -1 or dup2(outputDBGfds[1], 1) == -1 or
+        dup2(devnullfd, 2) == -1) {
       perror("debugged: fail to dup2");
     }
     close(ctrlfds[1]);
@@ -189,11 +197,14 @@ int QBDI::qbdipreload_on_start(void *main) {
     close(outputDBGfds[1]);
     close(dummyfds[0]);
     close(dummyfds[1]);
+    close(devnullfd);
 
     // We put ourself to sleep, waiting for our charming prince
     task_suspend(mach_task_self());
     return QBDIPRELOAD_NO_ERROR;
   }
+
+  close(devnullfd);
 
   ctrlfd = ctrlfds[1];
   datafd = datafds[0];

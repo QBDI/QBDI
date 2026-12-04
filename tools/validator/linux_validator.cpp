@@ -22,6 +22,7 @@
 #include "QBDIPreload.h"
 
 #include <dlfcn.h>
+#include <fcntl.h>
 #include <signal.h>
 #include <stdlib.h>
 #include <string.h>
@@ -104,6 +105,11 @@ int QBDI::qbdipreload_on_start(void *main) {
     exit(0);
   }
 
+  int devnullfd = open("/dev/null", O_WRONLY);
+  if (devnullfd == -1) {
+    perror("validator: fail to open /dev/null");
+  }
+
   instrumented = fork();
   if (instrumented == 0) {
 
@@ -111,7 +117,7 @@ int QBDI::qbdipreload_on_start(void *main) {
     datafd = datafds[1];
     close(ctrlfds[1]);
     close(datafds[0]);
-    if (dup2(outputDBIfds[1], 1) == -1) {
+    if (dup2(outputDBIfds[1], 1) == -1 or dup2(devnullfd, 2) == -1) {
       perror("instrumented: fail to dup2");
     }
     close(outputDBIfds[0]);
@@ -120,6 +126,7 @@ int QBDI::qbdipreload_on_start(void *main) {
     close(outputDBGfds[1]);
     close(dummyfds[0]);
     close(dummyfds[1]);
+    close(devnullfd);
 
     signal(SIGCHLD, SIG_IGN);
     INSTRUMENTED = true;
@@ -130,7 +137,8 @@ int QBDI::qbdipreload_on_start(void *main) {
   if (debugged == 0) {
     // we want to keep the same number of filedescriptor
     if (dup2(dummyfds[0], ctrlfds[0]) == -1 or
-        dup2(dummyfds[1], datafds[1]) == -1 or dup2(outputDBGfds[1], 1) == -1) {
+        dup2(dummyfds[1], datafds[1]) == -1 or dup2(outputDBGfds[1], 1) == -1 or
+        dup2(devnullfd, 2) == -1) {
       perror("debugged: fail to dup2");
     }
     close(ctrlfds[1]);
@@ -141,6 +149,7 @@ int QBDI::qbdipreload_on_start(void *main) {
     close(outputDBGfds[1]);
     close(dummyfds[0]);
     close(dummyfds[1]);
+    close(devnullfd);
 
     // to keep the same number of filedescriptor, open a dummy pipe
 
@@ -150,6 +159,8 @@ int QBDI::qbdipreload_on_start(void *main) {
     raise(SIGSTOP);
     return QBDIPRELOAD_NO_ERROR;
   }
+
+  close(devnullfd);
 
   if (ptrace(PTRACE_ATTACH, debugged, NULL, NULL) == -1) {
     fprintf(stderr, "validator: fatal error, PTRACE_ATTACH failed !\n\n");

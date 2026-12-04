@@ -14,7 +14,6 @@ ARG USER_ID=1000
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive \
     apt-get install -y --no-install-recommends \
-        adduser \
         bash \
         git \
         build-essential \
@@ -38,7 +37,9 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 # create a user
-RUN adduser --uid "$USER_ID" --disabled-password --gecos '' --home "$HOME" "$USER"
+RUN echo "$USER:x:$USER_ID:$USER_ID::$HOME:/bin/bash" >> /etc/passwd && \
+    echo "$USER:x:$USER_ID:" >> /etc/group && \
+    mkdir -p "$HOME" && chown "$USER_ID:$USER_ID" "$HOME"
 
 WORKDIR $HOME
 
