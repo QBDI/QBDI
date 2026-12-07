@@ -18,7 +18,6 @@ RUN ( cat /etc/debian_version | grep -v -q 12 ) || \
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive \
     apt-get install -y --no-install-recommends \
-        adduser \
         bash \
         build-essential \
         cmake \
@@ -36,7 +35,9 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 # create a user
-RUN adduser --disabled-password --gecos '' --home "$HOME" "$USER"
+RUN echo "$USER:x:1000:1000::$HOME:/bin/bash" >> /etc/passwd && \
+    echo "$USER:x:1000:" >> /etc/group && \
+    mkdir -p "$HOME" && chown 1000:1000 "$HOME"
 
 # build / test / install QBDI
 ARG CMAKE_ARGUMENT=""

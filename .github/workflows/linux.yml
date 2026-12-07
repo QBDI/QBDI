@@ -53,10 +53,12 @@ jobs:
       - name: Create build image
         env:
           QBDI_ARCH: ${{ matrix.QBDI_ARCH }}
+          QBDI_CI_X86_SECCOMP_UNCONFINED: '1'
         run: bash ./docker/ci_linux/img_build.sh
       - name: Build and test QBDI
         env:
           QBDI_ARCH: ${{ matrix.QBDI_ARCH }}
+          QBDI_CI_X86_SECCOMP_UNCONFINED: '1'
         run: bash ./docker/ci_linux/qbdi.sh
       - name: Export package
         uses: actions/upload-artifact@v4

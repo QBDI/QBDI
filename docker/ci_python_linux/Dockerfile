@@ -14,7 +14,9 @@ ENV USER="docker" \
 ARG USER_ID=1000
 
 # create a user
-RUN adduser --uid "$USER_ID" --password '' -m "$USER"
+RUN echo "$USER:x:$USER_ID:$USER_ID::$HOME:/bin/bash" >> /etc/passwd && \
+    echo "$USER:x:$USER_ID:" >> /etc/group && \
+    mkdir -p "$HOME" && chown "$USER_ID:$USER_ID" "$HOME"
 
 # Get latest package list, upgrade packages, install required packages
 # and cleanup to keep container as small as possible
@@ -26,9 +28,9 @@ RUN yum update -y && \
     (yum install -y ccache || true) && \
     yum clean all
 
-RUN /opt/python/cp38-cp38/bin/pip install ninja==1.10.0.post2
+RUN /opt/python/cp311-cp311/bin/pip install ninja==1.10.0.post2
 
-ENV PATH=$PATH:/opt/python/cp38-cp38/bin/ \
+ENV PATH=$PATH:/opt/python/cp311-cp311/bin/ \
     CCACHE_URL="https://github.com/ccache/ccache/releases/download/v${CCACHE_VERSION}/ccache-${CCACHE_VERSION}.tar.gz" \
     CCACHE_ARCHIVE="ccache-${CCACHE_VERSION}.tar.gz" 
 

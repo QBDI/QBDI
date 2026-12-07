@@ -21,16 +21,17 @@
 
 // TODO: Proper error handling
 
-int readCString(char *str, size_t length, FILE *pipe) {
-  size_t i = 0;
-  while (i < length) {
-    if (fread((void *)&str[i], 1, 1, pipe) != 1) {
+int readCString(std::vector<char> &str, FILE *pipe) {
+  str.clear();
+  char c;
+  while (true) {
+    if (fread((void *)&c, 1, 1, pipe) != 1) {
       return 0;
     }
-    if (str[i] == '\0') {
+    str.push_back(c);
+    if (c == '\0') {
       break;
     }
-    i += 1;
   }
   return 1;
 }
@@ -43,18 +44,17 @@ int writeCString(const char *str, FILE *pipe) {
   return 1;
 }
 
-int readInstructionEvent(QBDI::rword *address, char *mnemonic,
-                         size_t mnemonic_len, char *disassembly,
-                         size_t disassembly_len, QBDI::GPRState *gprState,
-                         QBDI::FPRState *fprState, bool *debuggerSkip,
-                         FILE *pipe) {
+int readInstructionEvent(QBDI::rword *address, std::vector<char> &mnemonic,
+                         std::vector<char> &disassembly,
+                         QBDI::GPRState *gprState, QBDI::FPRState *fprState,
+                         bool *debuggerSkip, FILE *pipe) {
   if (fread((void *)address, sizeof(QBDI::rword), 1, pipe) != 1) {
     return 0;
   }
-  if (readCString(mnemonic, mnemonic_len, pipe) != 1) {
+  if (readCString(mnemonic, pipe) != 1) {
     return 0;
   }
-  if (readCString(disassembly, disassembly_len, pipe) != 1) {
+  if (readCString(disassembly, pipe) != 1) {
     return 0;
   }
   if (fread((void *)gprState, sizeof(QBDI::GPRState), 1, pipe) != 1) {

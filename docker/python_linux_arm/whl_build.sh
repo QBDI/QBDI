@@ -30,11 +30,10 @@ build_wheel() {
 if [[ -n "$PYTHON_VERSION" ]]; then
   build_wheel "$PYTHON_VERSION"
 else
-  build_wheel 3.9
-  build_wheel 3.10
   build_wheel 3.11
   build_wheel 3.12
   build_wheel 3.13
   build_wheel 3.14
+  build_wheel 3.15
 fi
 

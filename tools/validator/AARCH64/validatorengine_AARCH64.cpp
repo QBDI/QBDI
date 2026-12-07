@@ -68,7 +68,7 @@ void ValidatorEngine::compareState(const QBDI::GPRState *gprStateDbg,
     curLogEntry->errorIDs.push_back(e);
 
   // get only revelant bits
-  if ((e = diffGPR(32, gprStateDbg->nzcv & 0xf0000000,
+  if ((e = diffGPR(QBDI::REG_FLAG, gprStateDbg->nzcv & 0xf0000000,
                    gprStateInstr->nzcv & 0xf0000000)) != -1)
     curLogEntry->errorIDs.push_back(e);
 

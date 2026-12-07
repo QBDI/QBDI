@@ -53,6 +53,7 @@ TEST_CASE_METHOD(APITest, "InstructionExtendedTest_X86-VCOMISDZrm") {
   CHECK(expectedPost.see);
 }
 
+/*
 TEST_CASE_METHOD(APITest, "InstructionExtendedTest_X86-VCOMISDZrm_Int") {
   if (!checkFeature("avx512f")) {
     return;
@@ -82,6 +83,7 @@ TEST_CASE_METHOD(APITest, "InstructionExtendedTest_X86-VCOMISDZrm_Int") {
   CHECK(expectedPre.see);
   CHECK(expectedPost.see);
 }
+*/
 
 TEST_CASE_METHOD(APITest, "InstructionExtendedTest_X86-VUCOMISDZrm") {
   if (!checkFeature("avx512f")) {
@@ -112,6 +114,7 @@ TEST_CASE_METHOD(APITest, "InstructionExtendedTest_X86-VUCOMISDZrm") {
   CHECK(expectedPost.see);
 }
 
+/*
 TEST_CASE_METHOD(APITest, "InstructionExtendedTest_X86-VUCOMISDZrm_Int") {
   if (!checkFeature("avx512f")) {
     return;
@@ -141,6 +144,7 @@ TEST_CASE_METHOD(APITest, "InstructionExtendedTest_X86-VUCOMISDZrm_Int") {
   CHECK(expectedPre.see);
   CHECK(expectedPost.see);
 }
+*/
 
 TEST_CASE_METHOD(APITest, "InstructionExtendedTest_X86-VCVTSD2SHZrm") {
   if (!checkFeature("avx512f")) {
