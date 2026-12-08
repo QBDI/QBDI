@@ -1,7 +1,6 @@
 name: RTD
 channels:
   - conda-forge
-  - defaults
 dependencies:
   - python=3.11
   - doxygen=1.9.8
