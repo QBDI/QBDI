@@ -23,7 +23,7 @@ TEST_CASE_METHOD(Instr_Test, "Instr_Test-STLDMIA") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -43,7 +43,7 @@ TEST_CASE_METHOD(Instr_Test, "Instr_Test-STLDMIB") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -63,7 +63,7 @@ TEST_CASE_METHOD(Instr_Test, "Instr_Test-STLDMDA") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -83,7 +83,7 @@ TEST_CASE_METHOD(Instr_Test, "Instr_Test-STLDMDB") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -103,7 +103,7 @@ TEST_CASE_METHOD(Instr_Test, "Instr_Test-STMDB_LDMIA_post") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -123,7 +123,7 @@ TEST_CASE_METHOD(Instr_Test, "Instr_Test-STMDA_LDMIB_post") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -143,7 +143,7 @@ TEST_CASE_METHOD(Instr_Test, "Instr_Test-STMIB_LDMDA_post") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -163,7 +163,7 @@ TEST_CASE_METHOD(Instr_Test, "Instr_Test-STMIA_LDMDB_post") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -184,9 +184,9 @@ TEST_CASE_METHOD(Instr_Test, "Instr_Test-LDREXTest") {
   uint64_t count2 = 0;
   uint8_t buffer[4096] = {0};
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
-  inputState.gprState.r11 = (QBDI::rword)&buffer;
+  inputState.ctx.gprState.r11 = (QBDI::rword)&buffer;
 
   vm.deleteAllInstrumentations();
   vm.addCodeCB(QBDI::PREINST, increment, (void *)&count1);

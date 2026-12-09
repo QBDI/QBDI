@@ -20,7 +20,7 @@
 
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-LoopCode") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(LoopCode_s, inputState, 4096);

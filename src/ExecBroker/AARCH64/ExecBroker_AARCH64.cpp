@@ -163,7 +163,7 @@ rword *ExecBroker::getReturnPoint(GPRState *gprState) const {
 }
 
 bool ExecBroker::transferExecution(rword addr, GPRState *gprState,
-                                   FPRState *fprState) {
+                                   GlobalContext *globalCtx) {
 
   // Search all return address
   rword *ptr = getReturnPoint(gprState);
@@ -215,14 +215,14 @@ bool ExecBroker::transferExecution(rword addr, GPRState *gprState,
         "TransferExecution: Used LR as a jumpRegister. "
         "Return address 0x{:} replace with 0x{:x}",
         returnAddress, hook);
-    transferBlock->selectSeq(archData.transfertLR.seqID);
+    transferBlock->selectSeq(archData.transfertLR.seqID, globalCtx);
   } else {
     hook = archData.transfertX28.hook;
     QBDI_DEBUG(
         "TransferExecution: Used x28 as a jumpRegister. "
         "Return address 0x{:} replace with 0x{:x}",
         returnAddress, hook);
-    transferBlock->selectSeq(archData.transfertX28.seqID);
+    transferBlock->selectSeq(archData.transfertX28.seqID, globalCtx);
   }
 
   // set fake return address
@@ -233,7 +233,8 @@ bool ExecBroker::transferExecution(rword addr, GPRState *gprState,
 
   // Write transfer state
   transferBlock->getContext()->gprState = *gprState;
-  transferBlock->getContext()->fprState = *fprState;
+  transferBlock->getContext()->hostState.ptrGlobalContext =
+      reinterpret_cast<rword>(globalCtx);
 
   // Set the jump address in hostate.brokerAddr
   transferBlock->getContext()->hostState.brokerAddr = addr;
@@ -246,7 +247,6 @@ bool ExecBroker::transferExecution(rword addr, GPRState *gprState,
 
   // Read transfer result
   *gprState = transferBlock->getContext()->gprState;
-  *fprState = transferBlock->getContext()->fprState;
 
   // Restore original return
   QBDI_GPR_SET(gprState, REG_PC, returnAddress);

@@ -43,6 +43,7 @@ struct QBDI_ALIGNED(8) HostState {
   rword tpidr;
   // unused
   rword executeFlags;
+  rword ptrGlobalContext;
 };
 
 /*! AArch64 Execution context.
@@ -51,6 +52,9 @@ struct QBDI_ALIGNED(8) Context {
   // hostState needs to be first for relative addressing range reasons
   HostState hostState;
   GPRState gprState;
+};
+
+struct GlobalContext {
   FPRState fprState;
 };
 

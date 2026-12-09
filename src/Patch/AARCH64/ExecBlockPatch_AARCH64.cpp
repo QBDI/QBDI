@@ -55,7 +55,9 @@ RelocatableInst::UniquePtrVec getExecBlockPrologue(const LLVMCPU &llvmcpu) {
     // Restore SIMD
     // ============
     prologue.push_back(
-        Add(Reg(0), Reg(28), Constant(offsetof(Context, fprState.v0))));
+        Ldr(Reg(0), Reg(28),
+            Constant(offsetof(Context, hostState.ptrGlobalContext))));
+    static_assert(offsetof(GlobalContext, fprState.v0) == 0);
     prologue.push_back(Ld1PostInc(llvm::AArch64::Q0_Q1_Q2_Q3, Reg(0)));
     prologue.push_back(Ld1PostInc(llvm::AArch64::Q4_Q5_Q6_Q7, Reg(0)));
     prologue.push_back(Ld1PostInc(llvm::AArch64::Q8_Q9_Q10_Q11, Reg(0)));
@@ -68,8 +70,8 @@ RelocatableInst::UniquePtrVec getExecBlockPrologue(const LLVMCPU &llvmcpu) {
     // Restore FPCR and FPSR
     // =====================
     static_assert(offsetof(FPRState, fpcr) + 8 == offsetof(FPRState, fpsr));
-    static_assert(offsetof(Context, fprState.fpcr) ==
-                  offsetof(Context, fprState.v31) + sizeof(__uint128_t));
+    static_assert(offsetof(GlobalContext, fprState.fpcr) ==
+                  offsetof(GlobalContext, fprState.v31) + sizeof(__uint128_t));
     prologue.push_back(LdpPost(Reg(1), Reg(2), Reg(0), Constant(16)));
     prologue.push_back(WriteFPCR(Reg(1)));
     prologue.push_back(WriteFPSR(Reg(2)));
@@ -162,10 +164,12 @@ RelocatableInst::UniquePtrVec getExecBlockEpilogue(const LLVMCPU &llvmcpu) {
     // Save FPCR and FPSR
     // ==================
     static_assert(offsetof(FPRState, fpcr) + 8 == offsetof(FPRState, fpsr));
+    static_assert(offsetof(GlobalContext, fprState.v0) == 0);
 
     // set X0 at the beginning of the FPRState
     epilogue.push_back(
-        Add(Reg(0), Reg(28), Constant(offsetof(Context, fprState.v0))));
+        Ldr(Reg(0), Reg(28),
+            Constant(offsetof(Context, hostState.ptrGlobalContext))));
 
     // Get FPCR and FPSR
     // =================
@@ -185,8 +189,8 @@ RelocatableInst::UniquePtrVec getExecBlockEpilogue(const LLVMCPU &llvmcpu) {
 
     // Set FPCR and FPSR
     // =================
-    static_assert(offsetof(Context, fprState.fpcr) ==
-                  offsetof(Context, fprState.v31) + sizeof(__uint128_t));
+    static_assert(offsetof(GlobalContext, fprState.fpcr) ==
+                  offsetof(GlobalContext, fprState.v31) + sizeof(__uint128_t));
     epilogue.push_back(Stp(Reg(1), Reg(2), Reg(0), 0));
   }
 

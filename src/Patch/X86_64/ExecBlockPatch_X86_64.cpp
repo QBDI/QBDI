@@ -46,76 +46,87 @@ RelocatableInst::UniquePtrVec getExecBlockPrologue(const LLVMCPU &llvmcpu) {
                        .genReloc(llvmcpu));
   // Restore FPR
   if (not llvmcpu.hasOptions(Options::OPT_DISABLE_FPR)) {
+    append(
+        prologue,
+        LoadReg(Reg(1), Offset(offsetof(Context, hostState.ptrGlobalContext)))
+            .genReloc(llvmcpu));
+    auto FXSTORInst = Fxrstor(Reg(1), offsetof(GlobalContext, fprState));
     if (not llvmcpu.hasOptions(Options::OPT_DISABLE_OPTIONAL_FPR)) {
       append(prologue,
              LoadReg(Reg(0), Offset(offsetof(Context, hostState.executeFlags)))
                  .genReloc(llvmcpu));
       prologue.push_back(Test(Reg(0), ExecBlockFlags::needFPU));
-      prologue.push_back(Je(7));
+      prologue.push_back(Je(FXSTORInst->getSize(llvmcpu)));
     }
-    prologue.push_back(Fxrstor(Offset(offsetof(Context, fprState))));
+    prologue.push_back(std::move(FXSTORInst));
     // target je needFPU
     if (isHostCPUFeaturePresent("avx")) {
       QBDI_DEBUG("AVX support enabled in guest context switches");
+      RelocatableInst::UniquePtrVec restoreYMM;
+      restoreYMM.push_back(Vinsertf128(
+          llvm::X86::YMM0, Reg(1),
+          offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm0), 1));
+      restoreYMM.push_back(Vinsertf128(
+          llvm::X86::YMM1, Reg(1),
+          offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm1), 1));
+      restoreYMM.push_back(Vinsertf128(
+          llvm::X86::YMM2, Reg(1),
+          offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm2), 1));
+      restoreYMM.push_back(Vinsertf128(
+          llvm::X86::YMM3, Reg(1),
+          offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm3), 1));
+      restoreYMM.push_back(Vinsertf128(
+          llvm::X86::YMM4, Reg(1),
+          offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm4), 1));
+      restoreYMM.push_back(Vinsertf128(
+          llvm::X86::YMM5, Reg(1),
+          offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm5), 1));
+      restoreYMM.push_back(Vinsertf128(
+          llvm::X86::YMM6, Reg(1),
+          offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm6), 1));
+      restoreYMM.push_back(Vinsertf128(
+          llvm::X86::YMM7, Reg(1),
+          offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm7), 1));
+#if defined(QBDI_ARCH_X86_64)
+      restoreYMM.push_back(Vinsertf128(
+          llvm::X86::YMM8, Reg(1),
+          offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm8), 1));
+      restoreYMM.push_back(Vinsertf128(
+          llvm::X86::YMM9, Reg(1),
+          offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm9), 1));
+      restoreYMM.push_back(Vinsertf128(
+          llvm::X86::YMM10, Reg(1),
+          offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm10), 1));
+      restoreYMM.push_back(Vinsertf128(
+          llvm::X86::YMM11, Reg(1),
+          offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm11), 1));
+      restoreYMM.push_back(Vinsertf128(
+          llvm::X86::YMM12, Reg(1),
+          offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm12), 1));
+      restoreYMM.push_back(Vinsertf128(
+          llvm::X86::YMM13, Reg(1),
+          offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm13), 1));
+      restoreYMM.push_back(Vinsertf128(
+          llvm::X86::YMM14, Reg(1),
+          offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm14), 1));
+      restoreYMM.push_back(Vinsertf128(
+          llvm::X86::YMM15, Reg(1),
+          offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm15), 1));
+#endif // QBDI_ARCH_X86_64
+
       // don't restore if not needed
       if (not llvmcpu.hasOptions(Options::OPT_DISABLE_OPTIONAL_FPR)) {
         prologue.push_back(Test(Reg(0), ExecBlockFlags::needAVX));
-        if constexpr (is_x86_64)
-          prologue.push_back(Je(16 * 10));
-        else
-          prologue.push_back(Je(8 * 10));
+        prologue.push_back(Je(std::accumulate(
+            restoreYMM.begin(), restoreYMM.end(), std::size_t{0},
+            [&](std::size_t sum, const RelocatableInst::UniquePtr &p) {
+              return sum + p->getSize(llvmcpu);
+            })));
       }
-      prologue.push_back(Vinsertf128(
-          llvm::X86::YMM0,
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm0)), 1));
-      prologue.push_back(Vinsertf128(
-          llvm::X86::YMM1,
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm1)), 1));
-      prologue.push_back(Vinsertf128(
-          llvm::X86::YMM2,
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm2)), 1));
-      prologue.push_back(Vinsertf128(
-          llvm::X86::YMM3,
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm3)), 1));
-      prologue.push_back(Vinsertf128(
-          llvm::X86::YMM4,
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm4)), 1));
-      prologue.push_back(Vinsertf128(
-          llvm::X86::YMM5,
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm5)), 1));
-      prologue.push_back(Vinsertf128(
-          llvm::X86::YMM6,
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm6)), 1));
-      prologue.push_back(Vinsertf128(
-          llvm::X86::YMM7,
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm7)), 1));
-#if defined(QBDI_ARCH_X86_64)
-      prologue.push_back(Vinsertf128(
-          llvm::X86::YMM8,
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm8)), 1));
-      prologue.push_back(Vinsertf128(
-          llvm::X86::YMM9,
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm9)), 1));
-      prologue.push_back(Vinsertf128(
-          llvm::X86::YMM10,
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm10)), 1));
-      prologue.push_back(Vinsertf128(
-          llvm::X86::YMM11,
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm11)), 1));
-      prologue.push_back(Vinsertf128(
-          llvm::X86::YMM12,
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm12)), 1));
-      prologue.push_back(Vinsertf128(
-          llvm::X86::YMM13,
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm13)), 1));
-      prologue.push_back(Vinsertf128(
-          llvm::X86::YMM14,
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm14)), 1));
-      prologue.push_back(Vinsertf128(
-          llvm::X86::YMM15,
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm15)), 1));
-#endif // QBDI_ARCH_X86_64
-       // target je needAVX
+      prologue.insert(prologue.end(),
+                      std::make_move_iterator(restoreYMM.begin()),
+                      std::make_move_iterator(restoreYMM.end()));
+      // target je needAVX
     }
   }
 #if defined(QBDI_ARCH_X86_64)
@@ -200,76 +211,86 @@ RelocatableInst::UniquePtrVec getExecBlockEpilogue(const LLVMCPU &llvmcpu) {
 #endif // QBDI_ARCH_X86_64
   // Save FPR
   if (not llvmcpu.hasOptions(Options::OPT_DISABLE_FPR)) {
+    append(
+        epilogue,
+        LoadReg(Reg(1), Offset(offsetof(Context, hostState.ptrGlobalContext)))
+            .genReloc(llvmcpu));
+    auto FXSAVEInst = Fxsave(Reg(1), offsetof(GlobalContext, fprState));
     if (not llvmcpu.hasOptions(Options::OPT_DISABLE_OPTIONAL_FPR)) {
       append(epilogue,
              LoadReg(Reg(0), Offset(offsetof(Context, hostState.executeFlags)))
                  .genReloc(llvmcpu));
       epilogue.push_back(Test(Reg(0), ExecBlockFlags::needFPU));
-      epilogue.push_back(Je(7));
+      epilogue.push_back(Je(FXSAVEInst->getSize(llvmcpu)));
     }
-    epilogue.push_back(Fxsave(Offset(offsetof(Context, fprState))));
+    epilogue.push_back(std::move(FXSAVEInst));
     // target je needFPU
     if (isHostCPUFeaturePresent("avx")) {
       QBDI_DEBUG("AVX support enabled in guest context switches");
+      RelocatableInst::UniquePtrVec saveYMM;
+      saveYMM.push_back(Vextractf128(
+          Reg(1), offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm0),
+          llvm::X86::YMM0, 1));
+      saveYMM.push_back(Vextractf128(
+          Reg(1), offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm1),
+          llvm::X86::YMM1, 1));
+      saveYMM.push_back(Vextractf128(
+          Reg(1), offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm2),
+          llvm::X86::YMM2, 1));
+      saveYMM.push_back(Vextractf128(
+          Reg(1), offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm3),
+          llvm::X86::YMM3, 1));
+      saveYMM.push_back(Vextractf128(
+          Reg(1), offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm4),
+          llvm::X86::YMM4, 1));
+      saveYMM.push_back(Vextractf128(
+          Reg(1), offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm5),
+          llvm::X86::YMM5, 1));
+      saveYMM.push_back(Vextractf128(
+          Reg(1), offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm6),
+          llvm::X86::YMM6, 1));
+      saveYMM.push_back(Vextractf128(
+          Reg(1), offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm7),
+          llvm::X86::YMM7, 1));
+#if defined(QBDI_ARCH_X86_64)
+      saveYMM.push_back(Vextractf128(
+          Reg(1), offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm8),
+          llvm::X86::YMM8, 1));
+      saveYMM.push_back(Vextractf128(
+          Reg(1), offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm9),
+          llvm::X86::YMM9, 1));
+      saveYMM.push_back(Vextractf128(
+          Reg(1), offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm10),
+          llvm::X86::YMM10, 1));
+      saveYMM.push_back(Vextractf128(
+          Reg(1), offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm11),
+          llvm::X86::YMM11, 1));
+      saveYMM.push_back(Vextractf128(
+          Reg(1), offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm12),
+          llvm::X86::YMM12, 1));
+      saveYMM.push_back(Vextractf128(
+          Reg(1), offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm13),
+          llvm::X86::YMM13, 1));
+      saveYMM.push_back(Vextractf128(
+          Reg(1), offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm14),
+          llvm::X86::YMM14, 1));
+      saveYMM.push_back(Vextractf128(
+          Reg(1), offsetof(GlobalContext, fprState) + offsetof(FPRState, ymm15),
+          llvm::X86::YMM15, 1));
+#endif // QBDI_ARCH_X86_64
+
       // don't save if not needed
       if (not llvmcpu.hasOptions(Options::OPT_DISABLE_OPTIONAL_FPR)) {
         epilogue.push_back(Test(Reg(0), ExecBlockFlags::needAVX));
-        if constexpr (is_x86_64)
-          epilogue.push_back(Je(16 * 10));
-        else
-          epilogue.push_back(Je(8 * 10));
+        epilogue.push_back(Je(std::accumulate(
+            saveYMM.begin(), saveYMM.end(), std::size_t{0},
+            [&](std::size_t sum, const RelocatableInst::UniquePtr &p) {
+              return sum + p->getSize(llvmcpu);
+            })));
       }
-      epilogue.push_back(Vextractf128(
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm0)),
-          llvm::X86::YMM0, 1));
-      epilogue.push_back(Vextractf128(
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm1)),
-          llvm::X86::YMM1, 1));
-      epilogue.push_back(Vextractf128(
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm2)),
-          llvm::X86::YMM2, 1));
-      epilogue.push_back(Vextractf128(
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm3)),
-          llvm::X86::YMM3, 1));
-      epilogue.push_back(Vextractf128(
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm4)),
-          llvm::X86::YMM4, 1));
-      epilogue.push_back(Vextractf128(
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm5)),
-          llvm::X86::YMM5, 1));
-      epilogue.push_back(Vextractf128(
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm6)),
-          llvm::X86::YMM6, 1));
-      epilogue.push_back(Vextractf128(
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm7)),
-          llvm::X86::YMM7, 1));
-#if defined(QBDI_ARCH_X86_64)
-      epilogue.push_back(Vextractf128(
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm8)),
-          llvm::X86::YMM8, 1));
-      epilogue.push_back(Vextractf128(
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm9)),
-          llvm::X86::YMM9, 1));
-      epilogue.push_back(Vextractf128(
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm10)),
-          llvm::X86::YMM10, 1));
-      epilogue.push_back(Vextractf128(
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm11)),
-          llvm::X86::YMM11, 1));
-      epilogue.push_back(Vextractf128(
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm12)),
-          llvm::X86::YMM12, 1));
-      epilogue.push_back(Vextractf128(
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm13)),
-          llvm::X86::YMM13, 1));
-      epilogue.push_back(Vextractf128(
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm14)),
-          llvm::X86::YMM14, 1));
-      epilogue.push_back(Vextractf128(
-          Offset(offsetof(Context, fprState) + offsetof(FPRState, ymm15)),
-          llvm::X86::YMM15, 1));
-#endif // QBDI_ARCH_X86_64
-       // target je needAVX
+      epilogue.insert(epilogue.end(), std::make_move_iterator(saveYMM.begin()),
+                      std::make_move_iterator(saveYMM.end()));
+      // target je needAVX
     }
   }
   // return to host

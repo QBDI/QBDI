@@ -26,6 +26,8 @@
 #include <utility>
 #include <vector>
 
+#include "ExecBlock/Context.h"
+
 #include "QBDI/Callback.h"
 #include "QBDI/InstAnalysis.h"
 #include "QBDI/Options.h"
@@ -62,9 +64,8 @@ private:
   std::vector<std::pair<uint32_t, CallbackRegistration>> vmCallbacks;
   uint32_t vmCallbacksCounter;
   std::unique_ptr<GPRState> gprState;
-  std::unique_ptr<FPRState> fprState;
+  std::unique_ptr<GlobalContext> globalState;
   GPRState *curGPRState;
-  FPRState *curFPRState;
   ExecBlock *curExecBlock;
   CPUMode curCPUMode;
   Options options;
@@ -80,8 +81,7 @@ private:
   void handleNewBasicBlock(rword pc);
 
   VMAction signalEvent(VMEvent kind, rword currentPC, const SeqLoc *seqLoc,
-                       rword basicBlockBegin, GPRState *gprState,
-                       FPRState *fprState);
+                       rword basicBlockBegin, GPRState *gprState);
 
 public:
   /*! Construct a new Engine for a given CPU with specific attributes

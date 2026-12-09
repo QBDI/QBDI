@@ -20,7 +20,7 @@
 
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-UnalignedCodeForward") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(UnalignedCodeForward_s, inputState, 4096);
@@ -28,7 +28,7 @@ TEST_CASE_METHOD(Patch_Test, "Patch_Test-UnalignedCodeForward") {
 
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-UnalignedCodeBackward") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(UnalignedCodeBackward_s, inputState, 4096);
@@ -37,7 +37,7 @@ TEST_CASE_METHOD(Patch_Test, "Patch_Test-UnalignedCodeBackward") {
 #ifndef QBDI_PLATFORM_MACOS
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-LoopCode") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(LoopCode_s, inputState, 4096);

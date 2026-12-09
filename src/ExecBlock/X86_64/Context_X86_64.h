@@ -33,17 +33,18 @@ struct QBDI_ALIGNED(8) HostState {
   rword data;
   rword origin;
   rword executeFlags;
+  rword ptrGlobalContext;
 };
 
 /*! X86_64 Execution context.
  */
-struct QBDI_ALIGNED(16) Context {
-
-public:
-  // fprState needs to be first for memory alignement reasons
-  FPRState fprState;
+struct QBDI_ALIGNED(8) Context {
   GPRState gprState;
   HostState hostState;
+};
+
+struct GlobalContext {
+  FPRState fprState;
 };
 
 } // namespace QBDI

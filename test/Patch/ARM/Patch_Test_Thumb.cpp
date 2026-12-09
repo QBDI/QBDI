@@ -20,7 +20,7 @@
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tGPRSave") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tGPRSave_s, inputState, 4096);
@@ -28,7 +28,7 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tGPRSave") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tGPRShuffle") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tGPRShuffle_s, inputState, 4096);
@@ -36,7 +36,7 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tGPRShuffle") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tRelativeAddressing") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tRelativeAddressing_s, inputState, 4096);
@@ -44,16 +44,16 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tRelativeAddressing") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tFibonacciRecursion") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
-  inputState.gprState.r0 = (rand() % 20) + 2;
+  inputState.ctx.gprState.r0 = (rand() % 20) + 2;
   comparedExec(tFibonacciRecursion_s, inputState, 4096);
 }
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tBranchCondTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tBranchCondTest_s, inputState, 4096);
@@ -61,7 +61,7 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tBranchCondTest") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tBranchLinkCondTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tBranchLinkCondTest_s, inputState, 4096);
@@ -69,19 +69,19 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tBranchLinkCondTest") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tBranchRegisterCondTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tBranchRegisterCondTest_s, inputState, 4096);
 
-  CHECK(inputState.gprState.r10 == 0);
-  CHECK(inputState.gprState.r11 == 0);
-  CHECK(inputState.gprState.r12 == 0);
+  CHECK(inputState.ctx.gprState.r10 == 0);
+  CHECK(inputState.ctx.gprState.r11 == 0);
+  CHECK(inputState.ctx.gprState.r12 == 0);
 }
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tPushPopTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tPushPopTest_s, inputState, 4096);
@@ -89,7 +89,7 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tPushPopTest") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdmiaStmdbWbackTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tLdmiaStmdbWbackTest_s, inputState, 4096);
@@ -97,7 +97,7 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdmiaStmdbWbackTest") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdmdbStmiaWbackTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tLdmdbStmiaWbackTest_s, inputState, 4096);
@@ -105,7 +105,7 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdmdbStmiaWbackTest") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdmiaStmdbTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tLdmiaStmdbTest_s, inputState, 4096);
@@ -113,7 +113,7 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdmiaStmdbTest") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdmdbStmiaTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tLdmdbStmiaTest_s, inputState, 4096);
@@ -121,7 +121,7 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdmdbStmiaTest") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdrPCTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tLdrPCTest_s, inputState, 4096);
@@ -129,7 +129,7 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdrPCTest") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdrbPCTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tLdrbPCTest_s, inputState, 4096);
@@ -137,7 +137,7 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdrbPCTest") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdrdPCTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tLdrdPCTest_s, inputState, 4096);
@@ -145,7 +145,7 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdrdPCTest") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdrhPCTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tLdrhPCTest_s, inputState, 4096);
@@ -153,7 +153,7 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdrhPCTest") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdrsbPCTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tLdrsbPCTest_s, inputState, 4096);
@@ -161,7 +161,7 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdrsbPCTest") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdrshPCTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tLdrshPCTest_s, inputState, 4096);
@@ -169,7 +169,7 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tLdrshPCTest") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tMovPCTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tMovPCTest_s, inputState, 4096);
@@ -177,7 +177,7 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tMovPCTest") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tTBBTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tTBBTest_s, inputState, 4096);
@@ -185,7 +185,7 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tTBBTest") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tTBHTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tTBHTest_s, inputState, 4096);
@@ -193,7 +193,7 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tTBHTest") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tITCondTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(tITCondTest_s, inputState, 4096);
@@ -201,10 +201,10 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tITCondTest") {
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tldrexTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
   uint8_t buffer[4096] = {0};
 
   initContext(inputState);
-  inputState.gprState.r11 = (QBDI::rword)&buffer;
+  inputState.ctx.gprState.r11 = (QBDI::rword)&buffer;
   comparedExec(tldrexTest_s, inputState, 4096);
 }

@@ -67,15 +67,15 @@ class ComparedExecutor_Thumb : public ShellcodeTester {
 public:
   ComparedExecutor_Thumb() : ShellcodeTester(CPU_CPU, {CPU_MATTRS}) {}
 
-  QBDI::Context jitExec(llvm::ArrayRef<uint8_t> code, QBDI::Context &inputCtx,
-                        llvm::sys::MemoryBlock &stack);
+  FullContext jitExec(llvm::ArrayRef<uint8_t> code, FullContext &inputCtx,
+                      llvm::sys::MemoryBlock &stack);
 
-  QBDI::Context realExec(llvm::ArrayRef<uint8_t> code, QBDI::Context &inputCtx,
-                         llvm::sys::MemoryBlock &stack);
+  FullContext realExec(llvm::ArrayRef<uint8_t> code, FullContext &inputCtx,
+                       llvm::sys::MemoryBlock &stack);
 
   InMemoryObject compileWithContextSwitch(const char *source);
 
-  void initContext(QBDI::Context &ctx);
+  void initContext(FullContext &ctx);
 };
 
 #endif

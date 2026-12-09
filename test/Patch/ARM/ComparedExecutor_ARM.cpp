@@ -28,44 +28,47 @@ ComparedExecutor_ARM::compileWithContextSwitch(const char *source) {
   std::ostringstream finalSource;
 
   finalSource << "push {lr}\n"
-              << "add r0, r1, #" << offsetof(QBDI::Context, fprState.vreg.d[0])
-              << "\n"
+              << "add r0, r1, #"
+              << offsetof(FullContext, globalCtx.fprState.vreg.d[0]) << "\n"
               << "vldmia	r0!, {d0-d15}\n"
 #if QBDI_NUM_FPR == 32
               << "vldmia	r0, {d16-d31}\n"
 #endif
-              << "ldr r0, [r1, #" << offsetof(QBDI::Context, gprState.cpsr)
+              << "ldr r0, [r1, #" << offsetof(FullContext, ctx.gprState.cpsr)
               << "]\n"
               << "msr APSR_nzcvqg, r0\n"
               // backup SP
-              << "str sp, [r1, #" << offsetof(QBDI::Context, hostState.sp)
+              << "str sp, [r1, #" << offsetof(FullContext, ctx.hostState.sp)
               << "]\n"
               // set SP LR
-              << "add r0, r1, #" << offsetof(QBDI::Context, gprState.sp) << "\n"
+              << "add r0, r1, #" << offsetof(FullContext, ctx.gprState.sp)
+              << "\n"
               << "ldm r0, {sp,lr}\n"
               // set backup
               << "push {r0-r1}\n"
               // set r0-r12 SP LR
-              << "add r0, r1, #" << offsetof(QBDI::Context, gprState.r0) << "\n"
+              << "add r0, r1, #" << offsetof(FullContext, ctx.gprState.r0)
+              << "\n"
               << "ldm r0, {r0-r12}\n";
   finalSource << source;
   finalSource << "str r0, [sp]\n"
               << "ldr r0, [sp, #4]\n"
               // backup r1-r12 SP LR
-              << "add r0, r0, #" << offsetof(QBDI::Context, gprState.r1) << "\n"
+              << "add r0, r0, #" << offsetof(FullContext, ctx.gprState.r1)
+              << "\n"
               << "stm r0, {r1-r12,sp,lr}\n"
               << "pop {r0-r1}\n"
               // backup r0
-              << "str r0, [r1, #" << offsetof(QBDI::Context, gprState.r0)
+              << "str r0, [r1, #" << offsetof(FullContext, ctx.gprState.r0)
               << "]\n"
               // restore sp
-              << "ldr sp, [r1, #" << offsetof(QBDI::Context, hostState.sp)
+              << "ldr sp, [r1, #" << offsetof(FullContext, ctx.hostState.sp)
               << "]\n"
               << "mrs r0, APSR\n"
-              << "str r0, [r1, #" << offsetof(QBDI::Context, gprState.cpsr)
+              << "str r0, [r1, #" << offsetof(FullContext, ctx.gprState.cpsr)
               << "]\n"
-              << "add r0, r1, #" << offsetof(QBDI::Context, fprState.vreg.d[0])
-              << "\n"
+              << "add r0, r1, #"
+              << offsetof(FullContext, globalCtx.fprState.vreg.d[0]) << "\n"
               << "vstmia  r0!, {d0-d15}\n"
 #if QBDI_NUM_FPR == 32
               << "vstmia  r0, {d16-d31}\n"
@@ -75,39 +78,44 @@ ComparedExecutor_ARM::compileWithContextSwitch(const char *source) {
   return InMemoryObject(finalSource.str().c_str(), CPU, "arm", MATTRS);
 }
 
-QBDI::Context ComparedExecutor_ARM::jitExec(llvm::ArrayRef<uint8_t> code,
-                                            QBDI::Context &inputState,
-                                            llvm::sys::MemoryBlock &stack) {
-  QBDI::Context outputState;
-  QBDI::Context outerState;
+FullContext ComparedExecutor_ARM::jitExec(llvm::ArrayRef<uint8_t> code,
+                                          FullContext &inputState,
+                                          llvm::sys::MemoryBlock &stack) {
+  FullContext outputState;
+  FullContext outerState;
   llvm::sys::MemoryBlock ctxBlock;
   llvm::sys::MemoryBlock outerStack;
   std::error_code ec;
 
+  static_assert(sizeof(FullContext) < 4096);
   ctxBlock = llvm::sys::Memory::allocateMappedMemory(
       4096, nullptr, PF::MF_READ | PF::MF_WRITE, ec);
   outerStack = llvm::sys::Memory::allocateMappedMemory(
       4096, nullptr, PF::MF_READ | PF::MF_WRITE, ec);
-  memset((void *)&outerState, 0, sizeof(QBDI::Context));
-  // Put the inputState on the stack
-  inputState.gprState.sp = (QBDI::rword)stack.base() + stack.allocatedSize();
+  outerState.clear();
 
-  memcpy((void *)ctxBlock.base(), (void *)&inputState, sizeof(QBDI::Context));
+  // Put the inputstate on execState
+  FullContext *execState = reinterpret_cast<FullContext *>(ctxBlock.base());
+  *execState = inputState;
+  // Put the stack in execState
+  execState->ctx.gprState.sp =
+      (QBDI::rword)stack.base() + stack.allocatedSize();
+
   // Prepare the outerState to fake the realExec() action
-  outerState.gprState.sp =
+  outerState.ctx.gprState.sp =
       (QBDI::rword)outerStack.base() + outerStack.allocatedSize();
-  outerState.gprState.lr = (QBDI::rword)0;
-  outerState.gprState.r1 = (QBDI::rword)ctxBlock.base();
+  outerState.ctx.gprState.lr = (QBDI::rword)0;
+  outerState.ctx.gprState.r1 = (QBDI::rword)ctxBlock.base();
 
-  vm.setGPRState(&outerState.gprState);
-  vm.setFPRState(&outerState.fprState);
+  vm.setGPRState(&outerState.ctx.gprState);
+  vm.setFPRState(&outerState.globalCtx.fprState);
   vm.addInstrumentedRange((QBDI::rword)code.data(),
                           (QBDI::rword)code.data() + code.size());
   vm.run((QBDI::rword)code.data(), 0);
   vm.removeInstrumentedRange((QBDI::rword)code.data(),
                              (QBDI::rword)code.data() + code.size());
 
-  memcpy((void *)&outputState, (void *)ctxBlock.base(), sizeof(QBDI::Context));
+  outputState = *execState;
 
   llvm::sys::Memory::releaseMappedMemory(ctxBlock);
   llvm::sys::Memory::releaseMappedMemory(outerStack);
@@ -115,23 +123,25 @@ QBDI::Context ComparedExecutor_ARM::jitExec(llvm::ArrayRef<uint8_t> code,
   return outputState;
 }
 
-QBDI::Context ComparedExecutor_ARM::realExec(llvm::ArrayRef<uint8_t> code,
-                                             QBDI::Context &inputState,
-                                             llvm::sys::MemoryBlock &stack) {
+FullContext ComparedExecutor_ARM::realExec(llvm::ArrayRef<uint8_t> code,
+                                           FullContext &inputState,
+                                           llvm::sys::MemoryBlock &stack) {
 
-  QBDI::Context outputState;
+  FullContext outputState;
   std::error_code ec;
   llvm::sys::MemoryBlock ctxBlock;
 
+  static_assert(sizeof(FullContext) < 4096);
   ctxBlock = llvm::sys::Memory::allocateMappedMemory(
       4096, nullptr, PF::MF_READ | PF::MF_WRITE, ec);
 
-  // Put the inputState on the stack
-  inputState.gprState.sp = (QBDI::rword)stack.base() + stack.allocatedSize();
+  // Put the inputstate on execState
+  FullContext *execState = reinterpret_cast<FullContext *>(ctxBlock.base());
+  *execState = inputState;
+  // Put the stack in execState
+  execState->ctx.gprState.sp =
+      (QBDI::rword)stack.base() + stack.allocatedSize();
 
-  // Assemble the sources
-  // Copy the input context
-  memcpy(ctxBlock.base(), (void *)&inputState, sizeof(QBDI::Context));
   // Execute
   {
     register uint32_t ctxBlockBase asm("r1") = (uint32_t)ctxBlock.base();
@@ -149,29 +159,29 @@ QBDI::Context ComparedExecutor_ARM::realExec(llvm::ArrayRef<uint8_t> code,
           "d31", "memory");
   }
   // Get the output context
-  memcpy((void *)&outputState, ctxBlock.base(), sizeof(QBDI::Context));
+  outputState = *execState;
 
   llvm::sys::Memory::releaseMappedMemory(ctxBlock);
 
   return outputState;
 }
 
-void ComparedExecutor_ARM::initContext(QBDI::Context &ctx) {
-  memset(&ctx, 0, sizeof(QBDI::Context));
-  ctx.gprState.r0 = get_random();
-  ctx.gprState.r1 = get_random();
-  ctx.gprState.r2 = get_random();
-  ctx.gprState.r3 = get_random();
-  ctx.gprState.r4 = get_random();
-  ctx.gprState.r5 = get_random();
-  ctx.gprState.r6 = get_random();
-  ctx.gprState.r7 = get_random();
-  ctx.gprState.r8 = get_random();
-  ctx.gprState.r9 = get_random();
-  ctx.gprState.r10 = get_random();
-  ctx.gprState.r11 = get_random();
-  ctx.gprState.r12 = get_random();
-  ctx.gprState.lr = get_random();
+void ComparedExecutor_ARM::initContext(FullContext &ctx) {
+  ctx.clear();
+  ctx.ctx.gprState.r0 = get_random();
+  ctx.ctx.gprState.r1 = get_random();
+  ctx.ctx.gprState.r2 = get_random();
+  ctx.ctx.gprState.r3 = get_random();
+  ctx.ctx.gprState.r4 = get_random();
+  ctx.ctx.gprState.r5 = get_random();
+  ctx.ctx.gprState.r6 = get_random();
+  ctx.ctx.gprState.r7 = get_random();
+  ctx.ctx.gprState.r8 = get_random();
+  ctx.ctx.gprState.r9 = get_random();
+  ctx.ctx.gprState.r10 = get_random();
+  ctx.ctx.gprState.r11 = get_random();
+  ctx.ctx.gprState.r12 = get_random();
+  ctx.ctx.gprState.lr = get_random();
 }
 
 const char *GPRSave_s =

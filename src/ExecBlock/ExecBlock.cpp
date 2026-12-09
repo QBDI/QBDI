@@ -215,7 +215,10 @@ VMAction ExecBlock::execute() {
 
       VMAction r =
           (reinterpret_cast<InstCallback>(context->hostState.callback))(
-              vminstance, &context->gprState, &context->fprState,
+              vminstance, &context->gprState,
+              &reinterpret_cast<GlobalContext *>(
+                   context->hostState.ptrGlobalContext)
+                   ->fprState,
               (void *)context->hostState.data);
 
       switch (r) {

@@ -26,6 +26,36 @@
 
 #include "TestSetup/InMemoryAssembler.h"
 
+struct FullContext {
+  QBDI::Context ctx;
+  QBDI::GlobalContext globalCtx;
+
+  FullContext() {}
+
+  FullContext(const FullContext &o) {
+    this->ctx = o.ctx;
+    this->globalCtx = o.globalCtx;
+    this->fixPtr();
+  }
+
+  FullContext &operator=(const FullContext &o) {
+    this->ctx = o.ctx;
+    this->globalCtx = o.globalCtx;
+    this->fixPtr();
+    return *this;
+  }
+
+  void clear() {
+    ctx = {};
+    globalCtx = {};
+    fixPtr();
+  }
+
+  void fixPtr() {
+    ctx.hostState.ptrGlobalContext = reinterpret_cast<QBDI::rword>(&globalCtx);
+  }
+};
+
 class ShellcodeTester {
 protected:
   using PF = llvm::sys::Memory::ProtectionFlags;
@@ -37,22 +67,24 @@ public:
                   const std::vector<std::string> &mattrs = {})
       : vm(cpu, mattrs) {}
 
-  virtual llvm::sys::MemoryBlock allocateStack(QBDI::rword size);
+  llvm::sys::MemoryBlock allocateStack(QBDI::rword size);
 
-  virtual void freeStack(llvm::sys::MemoryBlock &memoryBlock);
+  void freeStack(llvm::sys::MemoryBlock &memoryBlock);
 
   virtual InMemoryObject compileWithContextSwitch(const char *source) = 0;
 
-  virtual QBDI::Context jitExec(llvm::ArrayRef<uint8_t> code,
-                                QBDI::Context &inputCtx,
-                                llvm::sys::MemoryBlock &stack) = 0;
+  virtual FullContext jitExec(llvm::ArrayRef<uint8_t> code,
+                              FullContext &inputCtx,
+                              llvm::sys::MemoryBlock &stack) = 0;
 
-  virtual QBDI::Context realExec(llvm::ArrayRef<uint8_t> code,
-                                 QBDI::Context &inputCtx,
-                                 llvm::sys::MemoryBlock &stack) = 0;
+  virtual FullContext realExec(llvm::ArrayRef<uint8_t> code,
+                               FullContext &inputCtx,
+                               llvm::sys::MemoryBlock &stack) = 0;
 
-  virtual void comparedExec(const char *source, QBDI::Context &inputCtx,
-                            QBDI::rword stackSize);
+  virtual void initContext(FullContext &ctx) = 0;
+
+  void comparedExec(const char *source, FullContext &inputCtx,
+                    QBDI::rword stackSize);
 };
 
 #endif

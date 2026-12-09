@@ -29,7 +29,7 @@ TEST_CASE_METHOD(Instr_Test, "Instr_Test-GPRSave_IC") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -49,7 +49,7 @@ TEST_CASE_METHOD(Instr_Test, "Instr_Test-GPRShuffle_IC") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -69,7 +69,7 @@ TEST_CASE_METHOD(Instr_Test, "Instr_Test-RelativeAddressing_IC") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -89,7 +89,7 @@ TEST_CASE_METHOD(Instr_Test, "Instr_Test-ConditionalBranching_IC") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -109,9 +109,9 @@ TEST_CASE_METHOD(Instr_Test, "Instr_Test-FibonacciRecursion_IC") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
-  QBDI_GPR_SET(&inputState.gprState, 0, (rand() % 20) + 2);
+  QBDI_GPR_SET(&inputState.ctx.gprState, 0, (rand() % 20) + 2);
 
   vm.deleteAllInstrumentations();
   vm.addCodeCB(QBDI::PREINST, increment, (void *)&count1);
@@ -130,9 +130,9 @@ TEST_CASE_METHOD(Instr_Test, "Instr_Test-StackTricks_IC") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
-  QBDI_GPR_SET(&inputState.gprState, 0, (rand() % 20) + 2);
+  QBDI_GPR_SET(&inputState.ctx.gprState, 0, (rand() % 20) + 2);
 
   vm.deleteAllInstrumentations();
   vm.addCodeCB(QBDI::PREINST, increment, (void *)&count1);

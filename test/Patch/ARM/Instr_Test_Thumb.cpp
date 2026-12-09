@@ -50,7 +50,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tGPRSave") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -70,7 +70,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tGPRShuffle") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -90,9 +90,9 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tFibonacciRecursion") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
-  inputState.gprState.r0 = (rand() % 20) + 2;
+  inputState.ctx.gprState.r0 = (rand() % 20) + 2;
 
   vm.deleteAllInstrumentations();
   vm.addCodeCB(QBDI::PREINST, incrementThumbPre, (void *)&count1);
@@ -111,7 +111,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tRelativeAddressing") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -131,7 +131,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tBranchCondTest") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -151,7 +151,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tBranchLinkCondTest") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -171,7 +171,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tBranchRegisterCondTest") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -183,9 +183,9 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tBranchRegisterCondTest") {
   REQUIRE((uint64_t)0 < count1);
   REQUIRE(count1 == count2);
 
-  CHECK(inputState.gprState.r10 == 0);
-  CHECK(inputState.gprState.r11 == 0);
-  CHECK(inputState.gprState.r12 == 0);
+  CHECK(inputState.ctx.gprState.r10 == 0);
+  CHECK(inputState.ctx.gprState.r11 == 0);
+  CHECK(inputState.ctx.gprState.r12 == 0);
 
   INFO("Took " << count1 << " instructions\n");
 }
@@ -195,7 +195,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tPushPopTest") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -215,7 +215,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tLdmiaStmdbWbackTest") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -235,7 +235,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tLdmdbStmiaWbackTest") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -255,7 +255,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tLdmiaStmdbTest") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -275,7 +275,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tLdmdbStmiaTest") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -295,7 +295,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tLdrPCTest") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -315,7 +315,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tLdrbPCTest") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -335,7 +335,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tLdrdPCTest") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -355,7 +355,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tLdrhPCTest") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -375,7 +375,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tLdrsbPCTest") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -395,7 +395,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tLdrshPCTest") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -415,7 +415,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tMovPCTest") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -435,7 +435,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tTBBTest") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -455,7 +455,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tTBHTest") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -475,7 +475,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tITCondTest") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();
@@ -496,9 +496,9 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tldrexTest") {
   uint64_t count2 = 0;
   uint8_t buffer[4096] = {0};
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
-  inputState.gprState.r11 = (QBDI::rword)&buffer;
+  inputState.ctx.gprState.r11 = (QBDI::rword)&buffer;
 
   vm.deleteAllInstrumentations();
   vm.addCodeCB(QBDI::PREINST, incrementThumbPre, (void *)&count1);

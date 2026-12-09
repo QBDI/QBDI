@@ -321,7 +321,7 @@ llvm::MCInst vinsertf128(RegLLVM dst, RegLLVM base, rword offset,
   inst.addOperand(llvm::MCOperand::createReg(0));
   inst.addOperand(llvm::MCOperand::createImm(offset));
   inst.addOperand(llvm::MCOperand::createReg(0));
-  inst.addOperand(llvm::MCOperand::createImm(1));
+  inst.addOperand(llvm::MCOperand::createImm(regoffset));
 
   return inst;
 }
@@ -594,22 +594,22 @@ static unsigned lenInstLEAtype(RegLLVM base, RegLLVM scale, Constant cst,
   }
 }
 
-static inline RelocatableInst::UniquePtr
-DataBlockRelx86(llvm::MCInst &&inst, unsigned int opn, rword offset,
-                unsigned size64, unsigned size32) {
-  QBDI_REQUIRE_ABORT(opn < inst.getNumOperands(), "Invalid offset {}", opn);
-  QBDI_REQUIRE_ABORT(inst.getOperand(opn).isReg(), "Invalid operand type");
-  if constexpr (is_x86_64) {
-    inst.getOperand(opn /* AddrBaseReg */).setReg(GPR_ID[REG_PC].getValue());
-    return DataBlockRel::unique(std::forward<llvm::MCInst>(inst),
-                                opn + 3 /* AddrDisp */, offset - size64,
-                                size64);
-  } else {
-    inst.getOperand(opn /* AddrBaseReg */).setReg(0);
-    return DataBlockAbsRel::unique(std::forward<llvm::MCInst>(inst),
-                                   opn + 3 /* AddrDisp */, offset, size32);
-  }
-}
+// static inline RelocatableInst::UniquePtr
+// DataBlockRelx86(llvm::MCInst &&inst, unsigned int opn, rword offset,
+//                 unsigned size64, unsigned size32) {
+//   QBDI_REQUIRE_ABORT(opn < inst.getNumOperands(), "Invalid offset {}", opn);
+//   QBDI_REQUIRE_ABORT(inst.getOperand(opn).isReg(), "Invalid operand type");
+//   if constexpr (is_x86_64) {
+//     inst.getOperand(opn /* AddrBaseReg */).setReg(GPR_ID[REG_PC].getValue());
+//     return DataBlockRel::unique(std::forward<llvm::MCInst>(inst),
+//                                 opn + 3 /* AddrDisp */, offset - size64,
+//                                 size64);
+//   } else {
+//     inst.getOperand(opn /* AddrBaseReg */).setReg(0);
+//     return DataBlockAbsRel::unique(std::forward<llvm::MCInst>(inst),
+//                                    opn + 3 /* AddrDisp */, offset, size32);
+//   }
+// }
 
 RelocatableInst::UniquePtr JmpM(Offset offset) {
   if constexpr (is_x86_64)
@@ -618,22 +618,26 @@ RelocatableInst::UniquePtr JmpM(Offset offset) {
     return DataBlockAbsRel::unique(jmp32m(0, 0), 3, offset, 6);
 }
 
-RelocatableInst::UniquePtr Fxsave(Offset offset) {
-  return DataBlockRelx86(fxsave(0, 0), 0, offset, 7, 7);
+RelocatableInst::UniquePtr Fxsave(RegLLVM base, rword offset) {
+  return NoRelocSized::unique(fxsave(base, offset),
+                              lenInstLEAtype(base, 0, offset, 0) +
+                                  ((is_x86_64) ? 0 : 1));
 }
 
-RelocatableInst::UniquePtr Fxrstor(Offset offset) {
-  return DataBlockRelx86(fxrstor(0, 0), 0, offset, 7, 7);
+RelocatableInst::UniquePtr Fxrstor(RegLLVM base, rword offset) {
+  return NoRelocSized::unique(fxrstor(base, offset),
+                              lenInstLEAtype(base, 0, offset, 0) +
+                                  ((is_x86_64) ? 0 : 1));
 }
 
-RelocatableInst::UniquePtr Vextractf128(Offset offset, RegLLVM src,
+RelocatableInst::UniquePtr Vextractf128(RegLLVM base, rword offset, RegLLVM src,
                                         Constant regoffset) {
-  return DataBlockRelx86(vextractf128(0, 0, src, regoffset), 0, offset, 10, 10);
+  return NoRelocSized::unique(vextractf128(base, offset, src, regoffset), 10);
 }
 
-RelocatableInst::UniquePtr Vinsertf128(RegLLVM dst, Offset offset,
+RelocatableInst::UniquePtr Vinsertf128(RegLLVM dst, RegLLVM base, rword offset,
                                        Constant regoffset) {
-  return DataBlockRelx86(vinsertf128(dst, 0, 0, regoffset), 2, offset, 10, 10);
+  return NoRelocSized::unique(vinsertf128(dst, base, offset, regoffset), 10);
 }
 
 RelocatableInst::UniquePtr Pushr(Reg reg) {

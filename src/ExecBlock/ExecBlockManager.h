@@ -117,6 +117,7 @@ public:
   void printCacheStatistics() const;
 
   ExecBlock *getProgrammedExecBlock(rword address, CPUMode cpumode,
+                                    GlobalContext *globalCtx,
                                     SeqLoc *programmedSeqLock = nullptr);
 
   const ExecBlock *getExecBlock(rword address, CPUMode cpumode) const;
