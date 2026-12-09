@@ -25,7 +25,6 @@
 #include "Engine/Engine.h"
 #include "Engine/LLVMCPU.h"
 
-#include "ExecBlock/Context.h"
 #include "ExecBlock/ExecBlock.h"
 #include "ExecBlock/ExecBlockManager.h"
 #include "ExecBroker/ExecBroker.h"
@@ -63,9 +62,8 @@ Engine::Engine(const std::string &_cpu, const std::vector<std::string> &_mattrs,
   patchRuleAssembly = std::make_unique<PatchRuleAssembly>(options);
 
   gprState = std::make_unique<GPRState>();
-  fprState = std::make_unique<FPRState>();
+  globalState = std::make_unique<GlobalContext>();
   curGPRState = gprState.get();
-  curFPRState = fprState.get();
 
   initGPRState();
   initFPRState();
@@ -99,9 +97,8 @@ Engine::Engine(const Engine &other)
   }
 
   gprState = std::make_unique<GPRState>();
-  fprState = std::make_unique<FPRState>();
+  globalState = std::make_unique<GlobalContext>();
   curGPRState = gprState.get();
-  curFPRState = fprState.get();
   setGPRState(other.getGPRState());
   setFPRState(other.getFPRState());
 
@@ -180,20 +177,20 @@ void Engine::changeVMInstanceRef(VMInstanceRef vminstance) {
 void Engine::initGPRState() { memset(gprState.get(), 0, sizeof(GPRState)); }
 
 void Engine::initFPRState() {
-  memset(fprState.get(), 0, sizeof(FPRState));
+  memset(&(globalState->fprState), 0, sizeof(FPRState));
 
 #if defined(QBDI_ARCH_X86_64) || defined(QBDI_ARCH_X86)
-  fprState->rfcw = 0x37F;
-  fprState->ftw = 0x0;
-  fprState->rsrv1 = 0x0;
-  fprState->mxcsr = 0x1F80;
-  fprState->mxcsrmask = 0xFFFF;
+  globalState->fprState.rfcw = 0x37F;
+  globalState->fprState.ftw = 0x0;
+  globalState->fprState.rsrv1 = 0x0;
+  globalState->fprState.mxcsr = 0x1F80;
+  globalState->fprState.mxcsrmask = 0xFFFF;
 #endif
 }
 
 GPRState *Engine::getGPRState() const { return curGPRState; }
 
-FPRState *Engine::getFPRState() const { return curFPRState; }
+FPRState *Engine::getFPRState() const { return &(globalState->fprState); }
 
 void Engine::setGPRState(const GPRState *gprState) {
   QBDI_REQUIRE_ACTION(gprState, return);
@@ -202,7 +199,7 @@ void Engine::setGPRState(const GPRState *gprState) {
 
 void Engine::setFPRState(const FPRState *fprState) {
   QBDI_REQUIRE_ACTION(fprState, return);
-  *(this->curFPRState) = *fprState;
+  globalState->fprState = *fprState;
 }
 
 bool Engine::isPreInst() const {
@@ -434,7 +431,6 @@ bool Engine::run(rword start, rword stop) {
   bool hasRan = false;
   bool warnAuthPC = true;
   curGPRState = gprState.get();
-  curFPRState = fprState.get();
 
   rword basicBlockBeginAddr = 0;
   rword basicBlockEndAddr = 0;
@@ -474,13 +470,14 @@ bool Engine::run(rword start, rword stop) {
       basicBlockEndAddr = 0;
 
       QBDI_DEBUG("Executing 0x{:x} through execBroker", currentPC);
-      action = signalEvent(EXEC_TRANSFER_CALL, currentPC, nullptr, 0,
-                           curGPRState, curFPRState);
+      action =
+          signalEvent(EXEC_TRANSFER_CALL, currentPC, nullptr, 0, curGPRState);
       // transfer execution
       if (action == CONTINUE) {
-        execBroker->transferExecution(currentPC, curGPRState, curFPRState);
+        execBroker->transferExecution(currentPC, curGPRState,
+                                      globalState.get());
         action = signalEvent(EXEC_TRANSFER_RETURN, currentPC, nullptr, 0,
-                             curGPRState, curFPRState);
+                             curGPRState);
       }
     }
     // Else execute through DBI
@@ -511,19 +508,17 @@ bool Engine::run(rword start, rword stop) {
 
       // Is cache flush pending?
       if (blockManager->isFlushPending()) {
-        // Backup fprState and gprState
+        // Backup gprState
         *gprState = *curGPRState;
-        *fprState = *curFPRState;
         curGPRState = gprState.get();
-        curFPRState = fprState.get();
         // Commit the flush
         blockManager->flushCommit();
       }
 
       // Test if we have it in cache
       SeqLoc currentSequence;
-      curExecBlock = blockManager->getProgrammedExecBlock(currentPC, curCPUMode,
-                                                          &currentSequence);
+      curExecBlock = blockManager->getProgrammedExecBlock(
+          currentPC, curCPUMode, globalState.get(), &currentSequence);
       if (curExecBlock == nullptr) {
         QBDI_DEBUG(
             "Cache miss for 0x{:x}, patching & instrumenting new basic block",
@@ -533,7 +528,7 @@ bool Engine::run(rword start, rword stop) {
         event |= BASIC_BLOCK_NEW;
         // Set new basic block as current
         curExecBlock = blockManager->getProgrammedExecBlock(
-            currentPC, curCPUMode, &currentSequence);
+            currentPC, curCPUMode, globalState.get(), &currentSequence);
         QBDI_REQUIRE_ABORT(curExecBlock != nullptr,
                            "Fail to instrument the next basic block");
       }
@@ -545,16 +540,13 @@ bool Engine::run(rword start, rword stop) {
       }
 
       // Set context if necessary
-      if (&(curExecBlock->getContext()->gprState) != curGPRState ||
-          &(curExecBlock->getContext()->fprState) != curFPRState) {
+      if (&(curExecBlock->getContext()->gprState) != curGPRState) {
         curExecBlock->getContext()->gprState = *curGPRState;
-        curExecBlock->getContext()->fprState = *curFPRState;
       }
       curGPRState = &(curExecBlock->getContext()->gprState);
-      curFPRState = &(curExecBlock->getContext()->fprState);
 
       action = signalEvent(event, currentPC, &currentSequence,
-                           basicBlockBeginAddr, curGPRState, curFPRState);
+                           basicBlockBeginAddr, curGPRState);
 
       if (action == CONTINUE) {
         hasRan = true;
@@ -562,14 +554,14 @@ bool Engine::run(rword start, rword stop) {
         // Signal events if normal exit
         if (action == CONTINUE) {
           if (basicBlockEndAddr == currentSequence.seqEnd) {
-            action = signalEvent(SEQUENCE_EXIT | BASIC_BLOCK_EXIT, currentPC,
-                                 &currentSequence, basicBlockBeginAddr,
-                                 curGPRState, curFPRState);
+            action =
+                signalEvent(SEQUENCE_EXIT | BASIC_BLOCK_EXIT, currentPC,
+                            &currentSequence, basicBlockBeginAddr, curGPRState);
             basicBlockBeginAddr = 0;
             basicBlockEndAddr = 0;
           } else {
             action = signalEvent(SEQUENCE_EXIT, currentPC, &currentSequence,
-                                 basicBlockBeginAddr, curGPRState, curFPRState);
+                                 basicBlockBeginAddr, curGPRState);
           }
         }
       }
@@ -603,9 +595,7 @@ bool Engine::run(rword start, rword stop) {
 
   // Copy final context
   *gprState = *curGPRState;
-  *fprState = *curFPRState;
   curGPRState = gprState.get();
-  curFPRState = fprState.get();
   curExecBlock = nullptr;
   running = false;
 
@@ -674,7 +664,7 @@ bool Engine::setVMEventCB(uint32_t id, VMCallback cbk, void *data) {
 
 VMAction Engine::signalEvent(VMEvent event, rword currentPC,
                              const SeqLoc *seqLoc, rword basicBlockBegin,
-                             GPRState *gprState, FPRState *fprState) {
+                             GPRState *gprState) {
   if ((event & eventMask) == 0) {
     return CONTINUE;
   }
@@ -686,6 +676,7 @@ VMAction Engine::signalEvent(VMEvent event, rword currentPC,
     vmState.sequenceStart = seqLoc->seqStart;
     vmState.sequenceEnd = seqLoc->seqEnd;
   }
+  FPRState *fprState = &(globalState->fprState);
 
   VMAction action = CONTINUE;
   for (const auto &item : vmCallbacks) {

@@ -40,73 +40,86 @@ QBDI::Patch::Vec getEmptyBB(QBDI::rword address,
 TEST_CASE_METHOD(ExecBlockManagerTest,
                  "ExecBlockManagerTest-BasicBlockLookup") {
   QBDI::ExecBlockManager execBlockManager(*this, &this->vm);
+  QBDI::GlobalContext globalCtx;
+  globalCtx.fprState = *(this->vm.getFPRState());
 
   execBlockManager.writeBasicBlock(getEmptyBB(0x42424240, *this), 1);
   REQUIRE(nullptr == execBlockManager.getProgrammedExecBlock(
-                         0x13371338, QBDI::CPUMode::DEFAULT));
+                         0x13371338, QBDI::CPUMode::DEFAULT, &globalCtx));
   REQUIRE(nullptr != execBlockManager.getProgrammedExecBlock(
-                         0x42424240, QBDI::CPUMode::DEFAULT));
+                         0x42424240, QBDI::CPUMode::DEFAULT, &globalCtx));
 }
 
 TEST_CASE_METHOD(ExecBlockManagerTest, "ExecBlockManagerTest-ClearCache") {
   QBDI::ExecBlockManager execBlockManager(*this, &this->vm);
+  QBDI::GlobalContext globalCtx;
+  globalCtx.fprState = *(this->vm.getFPRState());
 
   execBlockManager.writeBasicBlock(getEmptyBB(0x42424240, *this), 1);
   REQUIRE(nullptr != execBlockManager.getProgrammedExecBlock(
-                         0x42424240, QBDI::CPUMode::DEFAULT));
+                         0x42424240, QBDI::CPUMode::DEFAULT, &globalCtx));
   execBlockManager.clearCache();
   REQUIRE(nullptr == execBlockManager.getProgrammedExecBlock(
-                         0x42424240, QBDI::CPUMode::DEFAULT));
+                         0x42424240, QBDI::CPUMode::DEFAULT, &globalCtx));
 }
 
 TEST_CASE_METHOD(ExecBlockManagerTest, "ExecBlockManagerTest-ExecBlockReuse") {
   QBDI::ExecBlockManager execBlockManager(*this, &this->vm);
+  QBDI::GlobalContext globalCtx;
+  globalCtx.fprState = *(this->vm.getFPRState());
 
   execBlockManager.writeBasicBlock(getEmptyBB(0x42424240, *this), 1);
   execBlockManager.writeBasicBlock(getEmptyBB(0x42424244, *this), 1);
-  REQUIRE(execBlockManager.getProgrammedExecBlock(0x42424240,
-                                                  QBDI::CPUMode::DEFAULT) ==
-          execBlockManager.getProgrammedExecBlock(0x42424244,
-                                                  QBDI::CPUMode::DEFAULT));
+  REQUIRE(execBlockManager.getProgrammedExecBlock(
+              0x42424240, QBDI::CPUMode::DEFAULT, &globalCtx) ==
+          execBlockManager.getProgrammedExecBlock(
+              0x42424244, QBDI::CPUMode::DEFAULT, &globalCtx));
 }
 
 TEST_CASE_METHOD(ExecBlockManagerTest,
                  "ExecBlockManagerTest-ExecBlockRegions") {
   QBDI::ExecBlockManager execBlockManager(*this, &this->vm);
+  QBDI::GlobalContext globalCtx;
+  globalCtx.fprState = *(this->vm.getFPRState());
 
   execBlockManager.writeBasicBlock(getEmptyBB(0x42424240, *this), 1);
   execBlockManager.writeBasicBlock(getEmptyBB(0x24242424, *this), 1);
-  REQUIRE(execBlockManager.getProgrammedExecBlock(0x42424240,
-                                                  QBDI::CPUMode::DEFAULT) !=
-          execBlockManager.getProgrammedExecBlock(0x24242424,
-                                                  QBDI::CPUMode::DEFAULT));
+  REQUIRE(execBlockManager.getProgrammedExecBlock(
+              0x42424240, QBDI::CPUMode::DEFAULT, &globalCtx) !=
+          execBlockManager.getProgrammedExecBlock(
+              0x24242424, QBDI::CPUMode::DEFAULT, &globalCtx));
 }
 
 TEST_CASE_METHOD(ExecBlockManagerTest, "ExecBlockManagerTest-ExecBlockAlloc") {
   QBDI::ExecBlockManager execBlockManager(*this, &this->vm);
   QBDI::rword address = 0;
+  QBDI::GlobalContext globalCtx;
+  globalCtx.fprState = *(this->vm.getFPRState());
 
   for (address = 0; address < 0x1000; address++) {
     execBlockManager.writeBasicBlock(getEmptyBB(address, *this), 1);
   }
 
-  REQUIRE(
-      execBlockManager.getProgrammedExecBlock(0, QBDI::CPUMode::DEFAULT) !=
-      execBlockManager.getProgrammedExecBlock(0xfff, QBDI::CPUMode::DEFAULT));
+  REQUIRE(execBlockManager.getProgrammedExecBlock(0, QBDI::CPUMode::DEFAULT,
+                                                  &globalCtx) !=
+          execBlockManager.getProgrammedExecBlock(0xfff, QBDI::CPUMode::DEFAULT,
+                                                  &globalCtx));
 }
 
 TEST_CASE_METHOD(ExecBlockManagerTest, "ExecBlockManagerTest-CacheRewrite") {
   QBDI::ExecBlockManager execBlockManager(*this, &this->vm);
+  QBDI::GlobalContext globalCtx;
+  globalCtx.fprState = *(this->vm.getFPRState());
   unsigned int i = 0;
 
   execBlockManager.writeBasicBlock(getEmptyBB(0x42424240, *this), 1);
   QBDI::ExecBlock *block1 = execBlockManager.getProgrammedExecBlock(
-      0x42424240, QBDI::CPUMode::DEFAULT);
+      0x42424240, QBDI::CPUMode::DEFAULT, &globalCtx);
   for (i = 0; i < 0x1000; i++) {
     execBlockManager.writeBasicBlock(getEmptyBB(0x42424240, *this), 1);
   }
   QBDI::ExecBlock *block2 = execBlockManager.getProgrammedExecBlock(
-      0x42424240, QBDI::CPUMode::DEFAULT);
+      0x42424240, QBDI::CPUMode::DEFAULT, &globalCtx);
 
   REQUIRE(block1 == block2);
 }
@@ -116,6 +129,8 @@ TEST_CASE_METHOD(ExecBlockManagerTest,
   const QBDI::LLVMCPU &llvmcpu = this->getCPU(QBDI::CPUMode::DEFAULT);
   QBDI::ExecBlockManager execBlockManager(*this, &this->vm);
   QBDI::ExecBlock *block = nullptr;
+  QBDI::GlobalContext globalCtx;
+  globalCtx.fprState = *(this->vm.getFPRState());
   // Jit two different terminators
   QBDI::Patch::Vec terminator1 = getEmptyBB(0x42424240, *this);
   QBDI::Patch::Vec terminator2 = getEmptyBB(0x13371338, *this);
@@ -126,15 +141,15 @@ TEST_CASE_METHOD(ExecBlockManagerTest,
   execBlockManager.writeBasicBlock(std::move(terminator1), 1);
   execBlockManager.writeBasicBlock(std::move(terminator2), 1);
   // Execute the two basic block and get the value of PC from the data block
-  block = execBlockManager.getProgrammedExecBlock(0x42424240,
-                                                  QBDI::CPUMode::DEFAULT);
+  block = execBlockManager.getProgrammedExecBlock(
+      0x42424240, QBDI::CPUMode::DEFAULT, &globalCtx);
   REQUIRE(nullptr != block);
   block->execute();
   REQUIRE((QBDI::rword)0x42424240 ==
           QBDI_GPR_GET(&block->getContext()->gprState, QBDI::REG_PC));
 
-  block = execBlockManager.getProgrammedExecBlock(0x13371338,
-                                                  QBDI::CPUMode::DEFAULT);
+  block = execBlockManager.getProgrammedExecBlock(
+      0x13371338, QBDI::CPUMode::DEFAULT, &globalCtx);
   REQUIRE(nullptr != block);
   block->execute();
   REQUIRE((QBDI::rword)0x13371338 ==
@@ -146,6 +161,8 @@ TEST_CASE_METHOD(ExecBlockManagerTest, "ExecBlockManagerTest-Stresstest") {
   const QBDI::LLVMCPU &llvmcpu = this->getCPU(QBDI::CPUMode::DEFAULT);
   QBDI::ExecBlockManager execBlockManager(*this, &this->vm);
   QBDI::rword address = 0;
+  QBDI::GlobalContext globalCtx;
+  globalCtx.fprState = *(this->vm.getFPRState());
 
   for (address = 0; address < 1000 * align; address += align) {
     QBDI::Patch::Vec terminator = getEmptyBB(address, *this);
@@ -153,7 +170,7 @@ TEST_CASE_METHOD(ExecBlockManagerTest, "ExecBlockManagerTest-Stresstest") {
     terminator[0].metadata.modifyPC = true;
     execBlockManager.writeBasicBlock(std::move(terminator), 1);
     QBDI::ExecBlock *block = execBlockManager.getProgrammedExecBlock(
-        address, QBDI::CPUMode::DEFAULT);
+        address, QBDI::CPUMode::DEFAULT, &globalCtx);
     REQUIRE(nullptr != block);
     block->execute();
     REQUIRE(address ==
@@ -161,7 +178,7 @@ TEST_CASE_METHOD(ExecBlockManagerTest, "ExecBlockManagerTest-Stresstest") {
   }
   for (; address > 0; address -= align) {
     QBDI::ExecBlock *block = execBlockManager.getProgrammedExecBlock(
-        address - align, QBDI::CPUMode::DEFAULT);
+        address - align, QBDI::CPUMode::DEFAULT, &globalCtx);
     REQUIRE(nullptr != block);
     block->execute();
     REQUIRE(address - align ==

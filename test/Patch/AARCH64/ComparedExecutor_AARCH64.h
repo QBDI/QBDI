@@ -40,15 +40,15 @@ class ComparedExecutor_AARCH64 : public ShellcodeTester {
 public:
   ComparedExecutor_AARCH64() : ShellcodeTester(CPU_CPU, {CPU_MATTRS}) {}
 
-  QBDI::Context jitExec(llvm::ArrayRef<uint8_t> code, QBDI::Context &inputCtx,
-                        llvm::sys::MemoryBlock &stack);
+  FullContext jitExec(llvm::ArrayRef<uint8_t> code, FullContext &inputCtx,
+                      llvm::sys::MemoryBlock &stack) override;
 
-  QBDI::Context realExec(llvm::ArrayRef<uint8_t> code, QBDI::Context &inputCtx,
-                         llvm::sys::MemoryBlock &stack);
+  FullContext realExec(llvm::ArrayRef<uint8_t> code, FullContext &inputCtx,
+                       llvm::sys::MemoryBlock &stack) override;
 
-  InMemoryObject compileWithContextSwitch(const char *source);
+  InMemoryObject compileWithContextSwitch(const char *source) override;
 
-  void initContext(QBDI::Context &ctx);
+  void initContext(FullContext &ctx) override;
 };
 
 #endif

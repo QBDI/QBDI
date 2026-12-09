@@ -34,11 +34,11 @@ void ShellcodeTester::freeStack(llvm::sys::MemoryBlock &memoryBlock) {
   CHECK(0 == llvm::sys::Memory::releaseMappedMemory(memoryBlock).value());
 }
 
-void ShellcodeTester::comparedExec(const char *source, QBDI::Context &inputCtx,
+void ShellcodeTester::comparedExec(const char *source, FullContext &inputCtx,
                                    QBDI::rword stackSize) {
   InMemoryObject object = compileWithContextSwitch(source);
 
-  QBDI::Context realCtx, jitCtx;
+  FullContext realCtx, jitCtx;
   llvm::sys::MemoryBlock realStack = allocateStack(stackSize);
   llvm::sys::MemoryBlock jitStack = allocateStack(stackSize);
   REQUIRE(realStack.allocatedSize() == jitStack.allocatedSize());
@@ -56,20 +56,21 @@ void ShellcodeTester::comparedExec(const char *source, QBDI::Context &inputCtx,
 
   for (uint32_t i = 0; i < QBDI::AVAILABLE_GPR; i++) {
     INFO("The offset is " << i);
-    CHECK(QBDI_GPR_GET(&realCtx.gprState, i) ==
-          QBDI_GPR_GET(&jitCtx.gprState, i));
+    CHECK(QBDI_GPR_GET(&realCtx.ctx.gprState, i) ==
+          QBDI_GPR_GET(&jitCtx.ctx.gprState, i));
   }
 
 #if defined(QBDI_ARCH_AARCH64)
   for (uint32_t i = 0; i < QBDI_NUM_FPR; i++) {
     INFO("The offset is " << i);
-    CHECK(((__uint128_t *)&realCtx.fprState)[i] ==
-          ((__uint128_t *)&jitCtx.fprState)[i]);
+    CHECK(((__uint128_t *)&realCtx.globalCtx.fprState)[i] ==
+          ((__uint128_t *)&jitCtx.globalCtx.fprState)[i]);
   }
 #elif !defined(_QBDI_ASAN_ENABLED_) || !defined(QBDI_ARCH_X86_64)
   for (uint32_t i = 0; i < sizeof(QBDI::FPRState); i++) {
     INFO("The offset is " << i);
-    CHECK(((char *)&realCtx.fprState)[i] == ((char *)&jitCtx.fprState)[i]);
+    CHECK(((char *)&realCtx.globalCtx.fprState)[i] ==
+          ((char *)&jitCtx.globalCtx.fprState)[i]);
   }
 #endif
   for (uint32_t i = 0; i < realStack.allocatedSize() - sizeof(QBDI::rword);

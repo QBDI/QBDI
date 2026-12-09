@@ -28,108 +28,113 @@ ComparedExecutor_AARCH64::compileWithContextSwitch(const char *source) {
   std::ostringstream finalSource;
 
   finalSource << "stp x29, lr, [sp, #-16]!\n"
-              << "add x7, x1, #" << offsetof(QBDI::Context, fprState.v0)
+              << "add x7, x1, #" << offsetof(FullContext, globalCtx.fprState.v0)
               << "\n";
   for (uint32_t i = 0; i < QBDI_NUM_FPR; i = i + 4) {
     finalSource << "ld1 {v" << i << ".2d-v" << i + 3 << ".2d}, [x7], #"
                 << sizeof(__uint128_t) * 4 << "\n";
   }
   finalSource
-      << "ldr x0, [x1, #" << offsetof(QBDI::Context, gprState.nzcv) << "]\n"
+      << "ldr x0, [x1, #" << offsetof(FullContext, ctx.gprState.nzcv) << "]\n"
       << "msr nzcv, x0\n"
-      << "ldr x0, [x1, #" << offsetof(QBDI::Context, fprState.fpcr) << "]\n"
+      << "ldr x0, [x1, #" << offsetof(FullContext, globalCtx.fprState.fpcr)
+      << "]\n"
       << "msr fpcr, x0\n"
-      << "ldr x0, [x1, #" << offsetof(QBDI::Context, fprState.fpsr) << "]\n"
+      << "ldr x0, [x1, #" << offsetof(FullContext, globalCtx.fprState.fpsr)
+      << "]\n"
       << "msr fpsr, x0\n"
-      << "ldr x2, [x1, #" << offsetof(QBDI::Context, gprState.x2) << "]\n"
-      << "ldr x3, [x1, #" << offsetof(QBDI::Context, gprState.x3) << "]\n"
-      << "ldr x4, [x1, #" << offsetof(QBDI::Context, gprState.x4) << "]\n"
-      << "ldr x5, [x1, #" << offsetof(QBDI::Context, gprState.x5) << "]\n"
-      << "ldr x6, [x1, #" << offsetof(QBDI::Context, gprState.x6) << "]\n"
-      << "ldr x7, [x1, #" << offsetof(QBDI::Context, gprState.x7) << "]\n"
-      << "ldr x8, [x1, #" << offsetof(QBDI::Context, gprState.x8) << "]\n"
-      << "ldr x9, [x1, #" << offsetof(QBDI::Context, gprState.x9) << "]\n"
-      << "ldr x10, [x1, #" << offsetof(QBDI::Context, gprState.x10) << "]\n"
-      << "ldr x11, [x1, #" << offsetof(QBDI::Context, gprState.x11) << "]\n"
-      << "ldr x12, [x1, #" << offsetof(QBDI::Context, gprState.x12) << "]\n"
-      << "ldr x13, [x1, #" << offsetof(QBDI::Context, gprState.x13) << "]\n"
-      << "ldr x14, [x1, #" << offsetof(QBDI::Context, gprState.x14) << "]\n"
-      << "ldr x15, [x1, #" << offsetof(QBDI::Context, gprState.x15) << "]\n"
-      << "ldr x16, [x1, #" << offsetof(QBDI::Context, gprState.x16) << "]\n"
-      << "ldr x17, [x1, #" << offsetof(QBDI::Context, gprState.x17) << "]\n"
+      << "ldr x2, [x1, #" << offsetof(FullContext, ctx.gprState.x2) << "]\n"
+      << "ldr x3, [x1, #" << offsetof(FullContext, ctx.gprState.x3) << "]\n"
+      << "ldr x4, [x1, #" << offsetof(FullContext, ctx.gprState.x4) << "]\n"
+      << "ldr x5, [x1, #" << offsetof(FullContext, ctx.gprState.x5) << "]\n"
+      << "ldr x6, [x1, #" << offsetof(FullContext, ctx.gprState.x6) << "]\n"
+      << "ldr x7, [x1, #" << offsetof(FullContext, ctx.gprState.x7) << "]\n"
+      << "ldr x8, [x1, #" << offsetof(FullContext, ctx.gprState.x8) << "]\n"
+      << "ldr x9, [x1, #" << offsetof(FullContext, ctx.gprState.x9) << "]\n"
+      << "ldr x10, [x1, #" << offsetof(FullContext, ctx.gprState.x10) << "]\n"
+      << "ldr x11, [x1, #" << offsetof(FullContext, ctx.gprState.x11) << "]\n"
+      << "ldr x12, [x1, #" << offsetof(FullContext, ctx.gprState.x12) << "]\n"
+      << "ldr x13, [x1, #" << offsetof(FullContext, ctx.gprState.x13) << "]\n"
+      << "ldr x14, [x1, #" << offsetof(FullContext, ctx.gprState.x14) << "]\n"
+      << "ldr x15, [x1, #" << offsetof(FullContext, ctx.gprState.x15) << "]\n"
+      << "ldr x16, [x1, #" << offsetof(FullContext, ctx.gprState.x16) << "]\n"
+      << "ldr x17, [x1, #" << offsetof(FullContext, ctx.gprState.x17) << "]\n"
 #if not(defined(QBDI_PLATFORM_MACOS) || defined(QBDI_PLATFORM_IOS))
-      << "ldr x18, [x1, #" << offsetof(QBDI::Context, gprState.x18) << "]\n"
+      << "ldr x18, [x1, #" << offsetof(FullContext, ctx.gprState.x18) << "]\n"
 #endif
-      << "ldr x19, [x1, #" << offsetof(QBDI::Context, gprState.x19) << "]\n"
-      << "ldr x20, [x1, #" << offsetof(QBDI::Context, gprState.x20) << "]\n"
-      << "ldr x21, [x1, #" << offsetof(QBDI::Context, gprState.x21) << "]\n"
-      << "ldr x22, [x1, #" << offsetof(QBDI::Context, gprState.x22) << "]\n"
-      << "ldr x23, [x1, #" << offsetof(QBDI::Context, gprState.x23) << "]\n"
-      << "ldr x24, [x1, #" << offsetof(QBDI::Context, gprState.x24) << "]\n"
-      << "ldr x25, [x1, #" << offsetof(QBDI::Context, gprState.x25) << "]\n"
-      << "ldr x26, [x1, #" << offsetof(QBDI::Context, gprState.x26) << "]\n"
-      << "ldr x27, [x1, #" << offsetof(QBDI::Context, gprState.x27) << "]\n"
-      << "ldr x28, [x1, #" << offsetof(QBDI::Context, gprState.x28) << "]\n"
-      << "ldr x29, [x1, #" << offsetof(QBDI::Context, gprState.x29) << "]\n"
-      << "ldr x30, [x1, #" << offsetof(QBDI::Context, gprState.lr)
+      << "ldr x19, [x1, #" << offsetof(FullContext, ctx.gprState.x19) << "]\n"
+      << "ldr x20, [x1, #" << offsetof(FullContext, ctx.gprState.x20) << "]\n"
+      << "ldr x21, [x1, #" << offsetof(FullContext, ctx.gprState.x21) << "]\n"
+      << "ldr x22, [x1, #" << offsetof(FullContext, ctx.gprState.x22) << "]\n"
+      << "ldr x23, [x1, #" << offsetof(FullContext, ctx.gprState.x23) << "]\n"
+      << "ldr x24, [x1, #" << offsetof(FullContext, ctx.gprState.x24) << "]\n"
+      << "ldr x25, [x1, #" << offsetof(FullContext, ctx.gprState.x25) << "]\n"
+      << "ldr x26, [x1, #" << offsetof(FullContext, ctx.gprState.x26) << "]\n"
+      << "ldr x27, [x1, #" << offsetof(FullContext, ctx.gprState.x27) << "]\n"
+      << "ldr x28, [x1, #" << offsetof(FullContext, ctx.gprState.x28) << "]\n"
+      << "ldr x29, [x1, #" << offsetof(FullContext, ctx.gprState.x29) << "]\n"
+      << "ldr x30, [x1, #" << offsetof(FullContext, ctx.gprState.lr)
       << "]\n"
       // save and replace sp
       << "mov x0, sp\n"
-      << "str x0, [x1, #" << offsetof(QBDI::Context, hostState.sp) << "]\n"
-      << "ldr x0, [x1, #" << offsetof(QBDI::Context, gprState.sp) << "]\n"
+      << "str x0, [x1, #" << offsetof(FullContext, ctx.hostState.sp) << "]\n"
+      << "ldr x0, [x1, #" << offsetof(FullContext, ctx.gprState.sp) << "]\n"
       << "mov sp, x0\n"
       << "stp xzr, x1, [sp, #-16]!\n" // stack must be align
-      << "ldr x0, [x1, #" << offsetof(QBDI::Context, gprState.x0) << "]\n"
-      << "ldr x1, [x1, #" << offsetof(QBDI::Context, gprState.x1) << "]\n";
+      << "ldr x0, [x1, #" << offsetof(FullContext, ctx.gprState.x0) << "]\n"
+      << "ldr x1, [x1, #" << offsetof(FullContext, ctx.gprState.x1) << "]\n";
   finalSource << source;
   finalSource
       << "str x1, [sp]\n"
       << "ldr x1, [sp, #8]\n"
-      << "str x0, [x1, #" << offsetof(QBDI::Context, gprState.x0) << "]\n"
+      << "str x0, [x1, #" << offsetof(FullContext, ctx.gprState.x0) << "]\n"
       << "ldp x0, x1, [sp], #16\n"
-      << "str x0, [x1, #" << offsetof(QBDI::Context, gprState.x1) << "]\n"
+      << "str x0, [x1, #" << offsetof(FullContext, ctx.gprState.x1) << "]\n"
       << "mrs x0, nzcv\n"
-      << "str x0, [x1, #" << offsetof(QBDI::Context, gprState.nzcv) << "]\n"
+      << "str x0, [x1, #" << offsetof(FullContext, ctx.gprState.nzcv) << "]\n"
       << "mrs x0, fpcr\n"
-      << "str x0, [x1, #" << offsetof(QBDI::Context, fprState.fpcr) << "]\n"
+      << "str x0, [x1, #" << offsetof(FullContext, globalCtx.fprState.fpcr)
+      << "]\n"
       << "mrs x0, fpsr\n"
-      << "str x0, [x1, #" << offsetof(QBDI::Context, fprState.fpsr) << "]\n"
-      << "str x2, [x1, #" << offsetof(QBDI::Context, gprState.x2) << "]\n"
-      << "str x3, [x1, #" << offsetof(QBDI::Context, gprState.x3) << "]\n"
-      << "str x4, [x1, #" << offsetof(QBDI::Context, gprState.x4) << "]\n"
-      << "str x5, [x1, #" << offsetof(QBDI::Context, gprState.x5) << "]\n"
-      << "str x6, [x1, #" << offsetof(QBDI::Context, gprState.x6) << "]\n"
-      << "str x7, [x1, #" << offsetof(QBDI::Context, gprState.x7) << "]\n"
-      << "str x8, [x1, #" << offsetof(QBDI::Context, gprState.x8) << "]\n"
-      << "str x9, [x1, #" << offsetof(QBDI::Context, gprState.x9) << "]\n"
-      << "str x10, [x1, #" << offsetof(QBDI::Context, gprState.x10) << "]\n"
-      << "str x11, [x1, #" << offsetof(QBDI::Context, gprState.x11) << "]\n"
-      << "str x12, [x1, #" << offsetof(QBDI::Context, gprState.x12) << "]\n"
-      << "str x13, [x1, #" << offsetof(QBDI::Context, gprState.x13) << "]\n"
-      << "str x14, [x1, #" << offsetof(QBDI::Context, gprState.x14) << "]\n"
-      << "str x15, [x1, #" << offsetof(QBDI::Context, gprState.x15) << "]\n"
-      << "str x16, [x1, #" << offsetof(QBDI::Context, gprState.x16) << "]\n"
-      << "str x17, [x1, #" << offsetof(QBDI::Context, gprState.x17) << "]\n"
+      << "str x0, [x1, #" << offsetof(FullContext, globalCtx.fprState.fpsr)
+      << "]\n"
+      << "str x2, [x1, #" << offsetof(FullContext, ctx.gprState.x2) << "]\n"
+      << "str x3, [x1, #" << offsetof(FullContext, ctx.gprState.x3) << "]\n"
+      << "str x4, [x1, #" << offsetof(FullContext, ctx.gprState.x4) << "]\n"
+      << "str x5, [x1, #" << offsetof(FullContext, ctx.gprState.x5) << "]\n"
+      << "str x6, [x1, #" << offsetof(FullContext, ctx.gprState.x6) << "]\n"
+      << "str x7, [x1, #" << offsetof(FullContext, ctx.gprState.x7) << "]\n"
+      << "str x8, [x1, #" << offsetof(FullContext, ctx.gprState.x8) << "]\n"
+      << "str x9, [x1, #" << offsetof(FullContext, ctx.gprState.x9) << "]\n"
+      << "str x10, [x1, #" << offsetof(FullContext, ctx.gprState.x10) << "]\n"
+      << "str x11, [x1, #" << offsetof(FullContext, ctx.gprState.x11) << "]\n"
+      << "str x12, [x1, #" << offsetof(FullContext, ctx.gprState.x12) << "]\n"
+      << "str x13, [x1, #" << offsetof(FullContext, ctx.gprState.x13) << "]\n"
+      << "str x14, [x1, #" << offsetof(FullContext, ctx.gprState.x14) << "]\n"
+      << "str x15, [x1, #" << offsetof(FullContext, ctx.gprState.x15) << "]\n"
+      << "str x16, [x1, #" << offsetof(FullContext, ctx.gprState.x16) << "]\n"
+      << "str x17, [x1, #" << offsetof(FullContext, ctx.gprState.x17) << "]\n"
 #if not(defined(QBDI_PLATFORM_MACOS) || defined(QBDI_PLATFORM_IOS))
-      << "str x18, [x1, #" << offsetof(QBDI::Context, gprState.x18) << "]\n"
+      << "str x18, [x1, #" << offsetof(FullContext, ctx.gprState.x18) << "]\n"
 #endif
-      << "str x19, [x1, #" << offsetof(QBDI::Context, gprState.x19) << "]\n"
-      << "str x20, [x1, #" << offsetof(QBDI::Context, gprState.x20) << "]\n"
-      << "str x21, [x1, #" << offsetof(QBDI::Context, gprState.x21) << "]\n"
-      << "str x22, [x1, #" << offsetof(QBDI::Context, gprState.x22) << "]\n"
-      << "str x23, [x1, #" << offsetof(QBDI::Context, gprState.x23) << "]\n"
-      << "str x24, [x1, #" << offsetof(QBDI::Context, gprState.x24) << "]\n"
-      << "str x25, [x1, #" << offsetof(QBDI::Context, gprState.x25) << "]\n"
-      << "str x26, [x1, #" << offsetof(QBDI::Context, gprState.x26) << "]\n"
-      << "str x27, [x1, #" << offsetof(QBDI::Context, gprState.x27) << "]\n"
-      << "str x28, [x1, #" << offsetof(QBDI::Context, gprState.x28) << "]\n"
-      << "str x29, [x1, #" << offsetof(QBDI::Context, gprState.x29) << "]\n"
-      << "str x30, [x1, #" << offsetof(QBDI::Context, gprState.lr)
+      << "str x19, [x1, #" << offsetof(FullContext, ctx.gprState.x19) << "]\n"
+      << "str x20, [x1, #" << offsetof(FullContext, ctx.gprState.x20) << "]\n"
+      << "str x21, [x1, #" << offsetof(FullContext, ctx.gprState.x21) << "]\n"
+      << "str x22, [x1, #" << offsetof(FullContext, ctx.gprState.x22) << "]\n"
+      << "str x23, [x1, #" << offsetof(FullContext, ctx.gprState.x23) << "]\n"
+      << "str x24, [x1, #" << offsetof(FullContext, ctx.gprState.x24) << "]\n"
+      << "str x25, [x1, #" << offsetof(FullContext, ctx.gprState.x25) << "]\n"
+      << "str x26, [x1, #" << offsetof(FullContext, ctx.gprState.x26) << "]\n"
+      << "str x27, [x1, #" << offsetof(FullContext, ctx.gprState.x27) << "]\n"
+      << "str x28, [x1, #" << offsetof(FullContext, ctx.gprState.x28) << "]\n"
+      << "str x29, [x1, #" << offsetof(FullContext, ctx.gprState.x29) << "]\n"
+      << "str x30, [x1, #" << offsetof(FullContext, ctx.gprState.lr)
       << "]\n"
       // restore sp
-      << "ldr x0, [x1, #" << offsetof(QBDI::Context, hostState.sp) << "]\n"
+      << "ldr x0, [x1, #" << offsetof(FullContext, ctx.hostState.sp) << "]\n"
       << "mov sp, x0\n"
-      << "add x1, x1, #" << offsetof(QBDI::Context, fprState.v0) << "\n";
+      << "add x1, x1, #" << offsetof(FullContext, globalCtx.fprState.v0)
+      << "\n";
   for (uint32_t i = 0; i < QBDI_NUM_FPR; i = i + 4) {
     finalSource << "st1 {v" << i << ".2d-v" << i + 3 << ".2d}, [x1], #"
                 << sizeof(__uint128_t) * 4 << "\n";
@@ -140,39 +145,44 @@ ComparedExecutor_AARCH64::compileWithContextSwitch(const char *source) {
   return InMemoryObject(finalSource.str().c_str(), CPU, "aarch64", MATTRS);
 }
 
-QBDI::Context ComparedExecutor_AARCH64::jitExec(llvm::ArrayRef<uint8_t> code,
-                                                QBDI::Context &inputState,
-                                                llvm::sys::MemoryBlock &stack) {
-  QBDI::Context outputState;
-  QBDI::Context outerState;
+FullContext ComparedExecutor_AARCH64::jitExec(llvm::ArrayRef<uint8_t> code,
+                                              FullContext &inputState,
+                                              llvm::sys::MemoryBlock &stack) {
+  FullContext outputState;
+  FullContext outerState;
   llvm::sys::MemoryBlock ctxBlock;
   llvm::sys::MemoryBlock outerStack;
   std::error_code ec;
 
+  static_assert(sizeof(FullContext) < 4096);
   ctxBlock = llvm::sys::Memory::allocateMappedMemory(
       4096, nullptr, PF::MF_READ | PF::MF_WRITE, ec);
   outerStack = llvm::sys::Memory::allocateMappedMemory(
       4096, nullptr, PF::MF_READ | PF::MF_WRITE, ec);
-  memset((void *)&outerState, 0, sizeof(QBDI::Context));
-  // Put the inputState on the stack
-  inputState.gprState.sp = (QBDI::rword)stack.base() + stack.allocatedSize();
+  outerState.clear();
 
-  memcpy((void *)ctxBlock.base(), (void *)&inputState, sizeof(QBDI::Context));
+  // Put the inputstate on execState
+  FullContext *execState = reinterpret_cast<FullContext *>(ctxBlock.base());
+  *execState = inputState;
+  // Put the stack in execState
+  execState->ctx.gprState.sp =
+      (QBDI::rword)stack.base() + stack.allocatedSize();
+
   // Prepare the outerState to fake the realExec() action
-  outerState.gprState.sp =
+  outerState.ctx.gprState.sp =
       (QBDI::rword)outerStack.base() + outerStack.allocatedSize();
-  outerState.gprState.lr = (QBDI::rword)0;
-  outerState.gprState.x1 = (QBDI::rword)ctxBlock.base();
+  outerState.ctx.gprState.lr = (QBDI::rword)0;
+  outerState.ctx.gprState.x1 = (QBDI::rword)ctxBlock.base();
 
-  vm.setGPRState(&outerState.gprState);
-  vm.setFPRState(&outerState.fprState);
+  vm.setGPRState(&outerState.ctx.gprState);
+  vm.setFPRState(&outerState.globalCtx.fprState);
   vm.addInstrumentedRange((QBDI::rword)code.data(),
                           (QBDI::rword)code.data() + code.size());
   vm.run((QBDI::rword)code.data(), 0);
   vm.removeInstrumentedRange((QBDI::rword)code.data(),
                              (QBDI::rword)code.data() + code.size());
 
-  memcpy((void *)&outputState, (void *)ctxBlock.base(), sizeof(QBDI::Context));
+  outputState = *execState;
 
   llvm::sys::Memory::releaseMappedMemory(ctxBlock);
   llvm::sys::Memory::releaseMappedMemory(outerStack);
@@ -180,24 +190,25 @@ QBDI::Context ComparedExecutor_AARCH64::jitExec(llvm::ArrayRef<uint8_t> code,
   return outputState;
 }
 
-QBDI::Context
-ComparedExecutor_AARCH64::realExec(llvm::ArrayRef<uint8_t> code,
-                                   QBDI::Context &inputState,
-                                   llvm::sys::MemoryBlock &stack) {
+FullContext ComparedExecutor_AARCH64::realExec(llvm::ArrayRef<uint8_t> code,
+                                               FullContext &inputState,
+                                               llvm::sys::MemoryBlock &stack) {
 
-  QBDI::Context outputState;
+  FullContext outputState;
   std::error_code ec;
   llvm::sys::MemoryBlock ctxBlock;
 
+  static_assert(sizeof(FullContext) < 4096);
   ctxBlock = llvm::sys::Memory::allocateMappedMemory(
       4096, nullptr, PF::MF_READ | PF::MF_WRITE, ec);
 
-  // Put the inputState on the stack
-  inputState.gprState.sp = (QBDI::rword)stack.base() + stack.allocatedSize();
+  // Put the inputstate on execState
+  FullContext *execState = reinterpret_cast<FullContext *>(ctxBlock.base());
+  *execState = inputState;
+  // Put the stack in execState
+  execState->ctx.gprState.sp =
+      (QBDI::rword)stack.base() + stack.allocatedSize();
 
-  // Assemble the sources
-  // Copy the input context
-  memcpy(ctxBlock.base(), (void *)&inputState, sizeof(QBDI::Context));
   // Execute
   asm volatile inline(
       "mov x1, %1\n"
@@ -218,46 +229,46 @@ ComparedExecutor_AARCH64::realExec(llvm::ArrayRef<uint8_t> code,
 #endif
         "memory");
   // Get the output context
-  memcpy((void *)&outputState, ctxBlock.base(), sizeof(QBDI::Context));
+  outputState = *execState;
 
   llvm::sys::Memory::releaseMappedMemory(ctxBlock);
 
   return outputState;
 }
 
-void ComparedExecutor_AARCH64::initContext(QBDI::Context &ctx) {
-  memset(&ctx, 0, sizeof(QBDI::Context));
-  ctx.gprState.x0 = get_random();
-  ctx.gprState.x1 = get_random();
-  ctx.gprState.x2 = get_random();
-  ctx.gprState.x3 = get_random();
-  ctx.gprState.x4 = get_random();
-  ctx.gprState.x5 = get_random();
-  ctx.gprState.x6 = get_random();
-  ctx.gprState.x7 = get_random();
-  ctx.gprState.x8 = get_random();
-  ctx.gprState.x9 = get_random();
-  ctx.gprState.x10 = get_random();
-  ctx.gprState.x11 = get_random();
-  ctx.gprState.x12 = get_random();
-  ctx.gprState.x13 = get_random();
-  ctx.gprState.x14 = get_random();
-  ctx.gprState.x15 = get_random();
-  ctx.gprState.x16 = get_random();
-  ctx.gprState.x17 = get_random();
-  ctx.gprState.x18 = get_random();
-  ctx.gprState.x19 = get_random();
-  ctx.gprState.x20 = get_random();
-  ctx.gprState.x21 = get_random();
-  ctx.gprState.x22 = get_random();
-  ctx.gprState.x23 = get_random();
-  ctx.gprState.x24 = get_random();
-  ctx.gprState.x25 = get_random();
-  ctx.gprState.x26 = get_random();
-  ctx.gprState.x27 = get_random();
-  ctx.gprState.x28 = get_random();
-  ctx.gprState.x29 = get_random();
-  ctx.gprState.lr = get_random();
+void ComparedExecutor_AARCH64::initContext(FullContext &ctx) {
+  ctx.clear();
+  ctx.ctx.gprState.x0 = get_random();
+  ctx.ctx.gprState.x1 = get_random();
+  ctx.ctx.gprState.x2 = get_random();
+  ctx.ctx.gprState.x3 = get_random();
+  ctx.ctx.gprState.x4 = get_random();
+  ctx.ctx.gprState.x5 = get_random();
+  ctx.ctx.gprState.x6 = get_random();
+  ctx.ctx.gprState.x7 = get_random();
+  ctx.ctx.gprState.x8 = get_random();
+  ctx.ctx.gprState.x9 = get_random();
+  ctx.ctx.gprState.x10 = get_random();
+  ctx.ctx.gprState.x11 = get_random();
+  ctx.ctx.gprState.x12 = get_random();
+  ctx.ctx.gprState.x13 = get_random();
+  ctx.ctx.gprState.x14 = get_random();
+  ctx.ctx.gprState.x15 = get_random();
+  ctx.ctx.gprState.x16 = get_random();
+  ctx.ctx.gprState.x17 = get_random();
+  ctx.ctx.gprState.x18 = get_random();
+  ctx.ctx.gprState.x19 = get_random();
+  ctx.ctx.gprState.x20 = get_random();
+  ctx.ctx.gprState.x21 = get_random();
+  ctx.ctx.gprState.x22 = get_random();
+  ctx.ctx.gprState.x23 = get_random();
+  ctx.ctx.gprState.x24 = get_random();
+  ctx.ctx.gprState.x25 = get_random();
+  ctx.ctx.gprState.x26 = get_random();
+  ctx.ctx.gprState.x27 = get_random();
+  ctx.ctx.gprState.x28 = get_random();
+  ctx.ctx.gprState.x29 = get_random();
+  ctx.ctx.gprState.lr = get_random();
 }
 
 const char *GPRSave_s =

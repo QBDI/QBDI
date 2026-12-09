@@ -23,7 +23,7 @@ TEST_CASE_METHOD(Instr_Test, "Instr_Test-LoopCode_IC") {
   uint64_t count1 = 0;
   uint64_t count2 = 0;
 
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   vm.deleteAllInstrumentations();

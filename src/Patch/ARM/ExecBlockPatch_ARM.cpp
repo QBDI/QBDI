@@ -50,14 +50,15 @@ RelocatableInst::UniquePtrVec getExecBlockPrologue(const LLVMCPU &llvmcpu) {
 
   if (not llvmcpu.hasOptions(Options::OPT_DISABLE_FPR)) {
     // set R1 at the begin of FPRState
-    prologue.push_back(Add(CPUMode::ARM, Reg(1), Reg(0),
-                           Constant(offsetof(Context, fprState))));
+    prologue.push_back(NoReloc::unique(
+        ldri12(Reg(1), Reg(0), offsetof(Context, hostState.ptrGlobalContext))));
     // load fpscr in R2
-    prologue.push_back(
-        NoReloc::unique(ldri12(Reg(2), Reg(1), offsetof(FPRState, fpscr))));
+    prologue.push_back(NoReloc::unique(
+        ldri12(Reg(2), Reg(1), offsetof(GlobalContext, fprState.fpscr))));
 
     // Restore FPR
     // ===========
+    static_assert(offsetof(GlobalContext, fprState.vreg.d[0]) == 0);
     prologue.push_back(VLdmIA(CPUMode::ARM, Reg(1), 0, 16, true));
 #if QBDI_NUM_FPR == 32
     if (not llvmcpu.hasOptions(Options::OPT_DISABLE_D16_D31)) {
@@ -120,17 +121,19 @@ RelocatableInst::UniquePtrVec getExecBlockEpilogue(const LLVMCPU &llvmcpu) {
 
   if (not llvmcpu.hasOptions(Options::OPT_DISABLE_FPR)) {
     // set R1 at the begin of FPRState (from the gprState.r1)
-    epilogue.push_back(Add(CPUMode::ARM, Reg(1), Reg(0),
-                           Constant(offsetof(Context, fprState) -
-                                    offsetof(Context, gprState.r1))));
+    epilogue.push_back(
+        NoReloc::unique(ldri12(Reg(1), Reg(0),
+                               offsetof(Context, hostState.ptrGlobalContext) -
+                                   offsetof(Context, gprState.r1))));
     // Restore FPSCR
     // =============
     epilogue.push_back(Vmrs(CPUMode::ARM, Reg(2)));
-    epilogue.push_back(StoreDataBlock::unique(
-        Reg(2), Offset(offsetof(Context, fprState.fpscr))));
+    epilogue.push_back(NoReloc::unique(
+        stri12(Reg(2), Reg(1), offsetof(GlobalContext, fprState.fpscr))));
 
     // Save FPR
     // ========
+    static_assert(offsetof(GlobalContext, fprState.vreg.d[0]) == 0);
     epilogue.push_back(VStmIA(CPUMode::ARM, Reg(1), 0, 16, true));
 #if QBDI_NUM_FPR == 32
     if (not llvmcpu.hasOptions(Options::OPT_DISABLE_D16_D31)) {

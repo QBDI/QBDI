@@ -37,7 +37,7 @@ namespace QBDI {
 
 static const uint32_t MINIMAL_BLOCK_SIZE = 0x18;
 
-void ExecBlock::selectSeq(uint16_t seqID) {
+void ExecBlock::selectSeq(uint16_t seqID, GlobalContext *globalCtx) {
   QBDI_REQUIRE(seqID < seqRegistry.size());
   currentSeq = seqID;
   currentInst = seqRegistry[currentSeq].startInstID;
@@ -54,6 +54,9 @@ void ExecBlock::selectSeq(uint16_t seqID) {
   context->hostState.selector = selector;
   context->hostState.executeFlags = seqRegistry[currentSeq].executeFlags;
   context->hostState.exchange = static_cast<rword>(0);
+
+  static_assert(sizeof(globalCtx) == sizeof(rword));
+  context->hostState.ptrGlobalContext = reinterpret_cast<rword>(globalCtx);
 }
 
 void ExecBlock::run() {

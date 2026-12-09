@@ -20,7 +20,7 @@
 
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-STLDMIA") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(STLDMIA_s, inputState, 4096);
@@ -28,7 +28,7 @@ TEST_CASE_METHOD(Patch_Test, "Patch_Test-STLDMIA") {
 
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-STLDMIB") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(STLDMIB_s, inputState, 4096);
@@ -36,7 +36,7 @@ TEST_CASE_METHOD(Patch_Test, "Patch_Test-STLDMIB") {
 
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-STLDMDA") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(STLDMDA_s, inputState, 4096);
@@ -44,7 +44,7 @@ TEST_CASE_METHOD(Patch_Test, "Patch_Test-STLDMDA") {
 
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-STLDMDB") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(STLDMDB_s, inputState, 4096);
@@ -52,7 +52,7 @@ TEST_CASE_METHOD(Patch_Test, "Patch_Test-STLDMDB") {
 
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-STMDB_LDMIA_post") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   comparedExec(STMDB_LDMIA_post_s, inputState, 4096);
@@ -60,7 +60,7 @@ TEST_CASE_METHOD(Patch_Test, "Patch_Test-STMDB_LDMIA_post") {
 
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-STMDA_LDMIB_post") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   comparedExec(STMDA_LDMIB_post_s, inputState, 4096);
@@ -68,7 +68,7 @@ TEST_CASE_METHOD(Patch_Test, "Patch_Test-STMDA_LDMIB_post") {
 
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-STMIB_LDMDA_post") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   comparedExec(STMIB_LDMDA_post_s, inputState, 4096);
@@ -76,7 +76,7 @@ TEST_CASE_METHOD(Patch_Test, "Patch_Test-STMIB_LDMDA_post") {
 
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-STMIA_LDMDB_post") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
   initContext(inputState);
 
   comparedExec(STMIA_LDMDB_post_s, inputState, 4096);
@@ -84,10 +84,10 @@ TEST_CASE_METHOD(Patch_Test, "Patch_Test-STMIA_LDMDB_post") {
 
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-LDREXTest") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
   uint8_t buffer[4096] = {0};
 
   initContext(inputState);
-  inputState.gprState.r11 = (QBDI::rword)&buffer;
+  inputState.ctx.gprState.r11 = (QBDI::rword)&buffer;
   comparedExec(LDREXTest_s, inputState, 4096);
 }

@@ -404,8 +404,9 @@ public:
    * program the execution of a specific sequence within the exec block.
    *
    *  @param seqID [in] Basic block ID within the exec block.
+   *  @param seqID [in] Pointer to the global state
    */
-  void selectSeq(uint16_t seqID);
+  void selectSeq(uint16_t seqID, GlobalContext *globalCtx);
 
   /*! Get a pointer to the context structure stored in the data block.
    *

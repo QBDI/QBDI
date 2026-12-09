@@ -29,6 +29,7 @@
 #include "QBDI/Config.h"
 #include "QBDI/Range.h"
 #include "QBDI/State.h"
+#include "ExecBlock/Context.h"
 #include "ExecBlock/ExecBlock.h"
 
 #if defined(QBDI_ARCH_X86_64) || defined(QBDI_ARCH_X86)
@@ -84,7 +85,8 @@ public:
 
   bool canTransferExecution(GPRState *gprState) const;
 
-  bool transferExecution(rword addr, GPRState *gprState, FPRState *fprState);
+  bool transferExecution(rword addr, GPRState *gprState,
+                         GlobalContext *globalCtx);
 };
 
 } // namespace QBDI

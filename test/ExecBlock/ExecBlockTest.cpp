@@ -39,6 +39,8 @@ TEST_CASE_METHOD(ExecBlockTest, "ExecBlockTest-EmptyBasicBlock") {
 
 TEST_CASE_METHOD(ExecBlockTest, "ExecBlockTest-MultipleBasicBlock") {
   const QBDI::LLVMCPU &llvmcpu = this->getCPU(QBDI::CPUMode::DEFAULT);
+  QBDI::GlobalContext globalCtx;
+  globalCtx.fprState = *(this->vm.getFPRState());
   // Allocate ExecBlock
   QBDI::ExecBlock execBlock(*this, &this->vm);
   // Jit two different terminators
@@ -57,15 +59,15 @@ TEST_CASE_METHOD(ExecBlockTest, "ExecBlockTest-MultipleBasicBlock") {
   // Are the seqID valid?
   REQUIRE(block2.seqID > block1.seqID);
   // Execute the two basic block and get the value of PC from the data block
-  execBlock.selectSeq(block1.seqID);
+  execBlock.selectSeq(block1.seqID, &globalCtx);
   execBlock.execute();
   QBDI::rword pc1 =
       QBDI_GPR_GET(&execBlock.getContext()->gprState, QBDI::REG_PC);
-  execBlock.selectSeq(block2.seqID);
+  execBlock.selectSeq(block2.seqID, &globalCtx);
   execBlock.execute();
   QBDI::rword pc2 =
       QBDI_GPR_GET(&execBlock.getContext()->gprState, QBDI::REG_PC);
-  execBlock.selectSeq(block1.seqID);
+  execBlock.selectSeq(block1.seqID, &globalCtx);
   execBlock.execute();
   QBDI::rword pc3 =
       QBDI_GPR_GET(&execBlock.getContext()->gprState, QBDI::REG_PC);
@@ -78,14 +80,16 @@ TEST_CASE_METHOD(ExecBlockTest, "ExecBlockTest-BasicBlockOverload") {
   // Allocate ExecBlock
   QBDI::ExecBlock execBlock(*this, &this->vm);
   QBDI::Patch::Vec empty;
+  QBDI::GlobalContext globalCtx;
   QBDI::SeqWriteResult res;
+  globalCtx.fprState = *(this->vm.getFPRState());
   uint32_t i = 0;
 
   while ((res = execBlock.writeSequence(empty.begin(), empty.end())).seqID !=
          0xFFFF) {
     REQUIRE(res.seqID == i);
     REQUIRE(execBlock.getEpilogueOffset() >= (uint32_t)0);
-    execBlock.selectSeq(res.seqID);
+    execBlock.selectSeq(res.seqID, &globalCtx);
     execBlock.execute();
     i++;
   }

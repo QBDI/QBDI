@@ -20,7 +20,7 @@
 
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-EmptyFunction") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec("", inputState, 4096);
@@ -28,7 +28,7 @@ TEST_CASE_METHOD(Patch_Test, "Patch_Test-EmptyFunction") {
 
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-GPRSave") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(GPRSave_s, inputState, 4096);
@@ -36,7 +36,7 @@ TEST_CASE_METHOD(Patch_Test, "Patch_Test-GPRSave") {
 
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-GPRShuffle") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(GPRShuffle_s, inputState, 4096);
@@ -44,7 +44,7 @@ TEST_CASE_METHOD(Patch_Test, "Patch_Test-GPRShuffle") {
 
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-RelativeAddressing") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(RelativeAddressing_s, inputState, 4096);
@@ -52,7 +52,7 @@ TEST_CASE_METHOD(Patch_Test, "Patch_Test-RelativeAddressing") {
 
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-ConditionalBranching") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
   comparedExec(ConditionalBranching_s, inputState, 4096);
@@ -60,18 +60,18 @@ TEST_CASE_METHOD(Patch_Test, "Patch_Test-ConditionalBranching") {
 
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-FibonacciRecursion") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
-  QBDI_GPR_SET(&inputState.gprState, 0, (rand() % 20) + 2);
+  QBDI_GPR_SET(&inputState.ctx.gprState, 0, (rand() % 20) + 2);
   comparedExec(FibonacciRecursion_s, inputState, 4096);
 }
 
 TEST_CASE_METHOD(Patch_Test, "Patch_Test-StackTricks") {
   seed_random();
-  QBDI::Context inputState;
+  FullContext inputState;
 
   initContext(inputState);
-  QBDI_GPR_SET(&inputState.gprState, 0, (rand() % 20) + 2);
+  QBDI_GPR_SET(&inputState.ctx.gprState, 0, (rand() % 20) + 2);
   comparedExec(StackTricks_s, inputState, 4096);
 }

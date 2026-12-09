@@ -26,6 +26,8 @@ struct HostState;
 
 struct Context;
 
+struct GlobalContext;
+
 } // namespace QBDI
 
 #if defined(QBDI_ARCH_X86_64) || defined(QBDI_ARCH_X86)

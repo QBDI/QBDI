@@ -113,6 +113,7 @@ void ExecBlockManager::printCacheStatistics() const {QBDI_DEBUG_BLOCK({
 
 ExecBlock *ExecBlockManager::getProgrammedExecBlock(rword address,
                                                     CPUMode cpumode,
+                                                    GlobalContext *globalCtx,
                                                     SeqLoc *programmedSeqLock) {
   QBDI_DEBUG("Looking up sequence at address {:x} mode {}", address, cpumode);
 
@@ -135,7 +136,8 @@ ExecBlock *ExecBlockManager::getProgrammedExecBlock(rword address,
         *programmedSeqLock = seqLoc->second;
       }
       // Select sequence and return execBlock
-      region.blocks[seqLoc->second.blockIdx]->selectSeq(seqLoc->second.seqID);
+      region.blocks[seqLoc->second.blockIdx]->selectSeq(seqLoc->second.seqID,
+                                                        globalCtx);
       return region.blocks[seqLoc->second.blockIdx].get();
     }
 
@@ -164,7 +166,7 @@ ExecBlock *ExecBlockManager::getProgrammedExecBlock(rword address,
       if (programmedSeqLock != nullptr) {
         *programmedSeqLock = regions[r].sequenceCache[target];
       }
-      block->selectSeq(newSeqID);
+      block->selectSeq(newSeqID, globalCtx);
       return block;
     }
   }

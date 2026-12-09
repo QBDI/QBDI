@@ -35,6 +35,7 @@ struct QBDI_ALIGNED(4) HostState {
   // for thumb only
   rword scratchRegisterValue;
   rword currentSROffset;
+  rword ptrGlobalContext;
 };
 
 /*! ARM Execution context.
@@ -42,8 +43,11 @@ struct QBDI_ALIGNED(4) HostState {
 struct QBDI_ALIGNED(4) Context {
   // hostState needs to be first for relative addressing range reasons
   HostState hostState;
-  FPRState fprState;
   GPRState gprState;
+};
+
+struct GlobalContext {
+  FPRState fprState;
 };
 
 } // namespace QBDI
