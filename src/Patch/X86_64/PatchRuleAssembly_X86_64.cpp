@@ -82,7 +82,7 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
               SubstituteWithTemp::unique(Reg(REG_PC), Temp(0)),
               SetOpcode::unique(llvm::X86::MOV64rm),
               AddOperand::unique(Operand(0), Temp(1)))),
-          WriteTemp::unique(Temp(1), Offset(Reg(REG_PC)))));
+          WriteTemp::unique(Temp(1), Offset::savedPC())));
 
   /* Rule #2: Simulate call to memory value using RIP addressing.
    * Target:  CALL *[RIP + IMM]
@@ -124,7 +124,7 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
                              SetOpcode::unique(is_x86 ? llvm::X86::MOV32rm
                                                       : llvm::X86::MOV64rm),
                              AddOperand::unique(Operand(0), Temp(0)))),
-                         WriteTemp::unique(Temp(0), Offset(Reg(REG_PC)))));
+                         WriteTemp::unique(Temp(0), Offset::savedPC())));
 
   /* Rule #5: Simulate JMP to 16-bit memory value.
    * Target:   JMP16m
@@ -137,7 +137,7 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
                              SetOpcode::unique(is_x86 ? llvm::X86::MOVZX32rm16
                                                       : llvm::X86::MOVZX64rm16),
                              AddOperand::unique(Operand(0), Temp(0)))),
-                         WriteTemp::unique(Temp(0), Offset(Reg(REG_PC)))));
+                         WriteTemp::unique(Temp(0), Offset::savedPC())));
 
   /* Rule #6: Simulate CALL to memory value.
    * Target:  CALL MEM
@@ -174,7 +174,7 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
       OpIsIn<llvm::X86::JMP_1, llvm::X86::JMP_2, llvm::X86::JMP_4>::unique(),
       conv_unique<PatchGenerator>(
           GetPCOffset::unique(Temp(0), Operand(0)),
-          WriteTemp::unique(Temp(0), Offset(Reg(REG_PC)))));
+          WriteTemp::unique(Temp(0), Offset::savedPC())));
 
   /* Rule #9: Simulate JMP to register value.
    * Target:  JMP REG
@@ -184,7 +184,7 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
   rules.emplace_back(OpIsIn<llvm::X86::JMP32r, llvm::X86::JMP64r>::unique(),
                      conv_unique<PatchGenerator>(
                          GetOperand::unique(Temp(0), Operand(0)),
-                         WriteTemp::unique(Temp(0), Offset(Reg(REG_PC)))));
+                         WriteTemp::unique(Temp(0), Offset::savedPC())));
 
   /* Rule #10: Simulate JMP to 16-bit register value.
    * Target:   JMP16r
@@ -197,7 +197,7 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
                              SetOpcode::unique(is_x86 ? llvm::X86::MOVZX32rr16
                                                       : llvm::X86::MOVZX64rr16),
                              AddOperand::unique(Operand(0), Temp(0)))),
-                         WriteTemp::unique(Temp(0), Offset(Reg(REG_PC)))));
+                         WriteTemp::unique(Temp(0), Offset::savedPC())));
 
   /* Rule #11: Simulate CALL to register value.
    * Target:  CALL REG
@@ -241,7 +241,7 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
                   Constant(is_x86 ? 5 : 10)) // Offset to jump the next load.
                                          )),
           GetPCOffset::unique(Temp(0), Constant(0)),
-          WriteTemp::unique(Temp(0), Offset(Reg(REG_PC)))));
+          WriteTemp::unique(Temp(0), Offset::savedPC())));
 
   /* Rule #14: Simulate Jcc IMM16.
    * Target:  Jcc IMM16
@@ -257,7 +257,7 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
           ModifyInstruction::unique(conv_unique<InstTransform>(
               SetOperand::unique(Operand(0), Constant(is_x86 ? 5 : 10)))),
           GetPCOffset::unique(Temp(0), Constant(0)),
-          WriteTemp::unique(Temp(0), Offset(Reg(REG_PC)))));
+          WriteTemp::unique(Temp(0), Offset::savedPC())));
 
   /* Rule #15: Simulate Jcc IMM32.
    * Target:  Jcc IMM32
@@ -273,7 +273,7 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
           ModifyInstruction::unique(conv_unique<InstTransform>(
               SetOperand::unique(Operand(0), Constant(is_x86 ? 5 : 10)))),
           GetPCOffset::unique(Temp(0), Constant(0)),
-          WriteTemp::unique(Temp(0), Offset(Reg(REG_PC)))));
+          WriteTemp::unique(Temp(0), Offset::savedPC())));
 
   /* Rule #16: Simulate CALL to constant offset.
    * Target:   CALL IMM

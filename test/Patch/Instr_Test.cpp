@@ -111,7 +111,7 @@ TEST_CASE_METHOD(Instr_Test, "Instr_Test-FibonacciRecursion_IC") {
 
   FullContext inputState;
   initContext(inputState);
-  QBDI_GPR_SET(&inputState.ctx.gprState, 0, (rand() % 20) + 2);
+  QBDI_GPR_SET(&inputState.globalCtx.gprState, 0, (rand() % 20) + 2);
 
   vm.deleteAllInstrumentations();
   vm.addCodeCB(QBDI::PREINST, increment, (void *)&count1);
@@ -132,7 +132,7 @@ TEST_CASE_METHOD(Instr_Test, "Instr_Test-StackTricks_IC") {
 
   FullContext inputState;
   initContext(inputState);
-  QBDI_GPR_SET(&inputState.ctx.gprState, 0, (rand() % 20) + 2);
+  QBDI_GPR_SET(&inputState.globalCtx.gprState, 0, (rand() % 20) + 2);
 
   vm.deleteAllInstrumentations();
   vm.addCodeCB(QBDI::PREINST, increment, (void *)&count1);

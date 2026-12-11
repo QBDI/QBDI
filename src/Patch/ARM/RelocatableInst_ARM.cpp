@@ -101,6 +101,34 @@ int StoreDataBlock::getSize(const LLVMCPU &llvmcpu) const {
   return StoreDataBlockCC(reg, offset, llvm::ARMCC::AL).getSize(llvmcpu);
 }
 
+// LoadGlobalOffset
+// ================
+
+llvm::MCInst LoadGlobalOffset::reloc(ExecBlock *execBlock,
+                                     CPUMode cpumode) const {
+  if (cpumode == CPUMode::Thumb) {
+    return t2ldri12(reg, base, offset, llvm::ARMCC::AL);
+  } else {
+    return ldri12(reg, base, offset, llvm::ARMCC::AL);
+  }
+}
+
+int LoadGlobalOffset::getSize(const LLVMCPU &llvmcpu) const { return 4; }
+
+// StoreGlobalOffset
+// =================
+
+llvm::MCInst StoreGlobalOffset::reloc(ExecBlock *execBlock,
+                                      CPUMode cpumode) const {
+  if (cpumode == CPUMode::Thumb) {
+    return t2stri12(reg, base, offset, llvm::ARMCC::AL);
+  } else {
+    return stri12(reg, base, offset, llvm::ARMCC::AL);
+  }
+}
+
+int StoreGlobalOffset::getSize(const LLVMCPU &llvmcpu) const { return 4; }
+
 // MovReg
 // ======
 
@@ -202,6 +230,20 @@ llvm::MCInst StoreDataBlockCC::reloc(ExecBlock *execBlock,
 }
 
 int StoreDataBlockCC::getSize(const LLVMCPU &llvmcpu) const { return 4; }
+
+// StoreGlobalOffsetCC
+// ===================
+
+llvm::MCInst StoreGlobalOffsetCC::reloc(ExecBlock *execBlock,
+                                        CPUMode cpumode) const {
+  if (cpumode == CPUMode::Thumb) {
+    return t2stri12(reg, base, offset, cond);
+  } else {
+    return stri12(reg, base, offset, cond);
+  }
+}
+
+int StoreGlobalOffsetCC::getSize(const LLVMCPU &llvmcpu) const { return 4; }
 
 // MovRegCC
 // ========
@@ -358,8 +400,8 @@ llvm::MCInst MovToSavedScratchReg::reloc(ExecBlock *execBlock,
   if (cpumode == CPUMode::Thumb) {
     if (candidateSC ==
         execBlock->getScratchRegisterInfo().thumbScratchRegister) {
-      return StoreDataBlockCC(
-                 reg, offsetof(Context, hostState.scratchRegisterValue), cond)
+      return StoreDataBlockCC(reg, offsetof(Context, scratchRegisterValue),
+                              cond)
           .reloc(execBlock, cpumode);
     } else {
       // need a 4 bytes instruction as the size of an RelocatableInst should not
@@ -382,8 +424,7 @@ llvm::MCInst MovFromSavedScratchReg::reloc(ExecBlock *execBlock,
   if (cpumode == CPUMode::Thumb) {
     if (candidateSC ==
         execBlock->getScratchRegisterInfo().thumbScratchRegister) {
-      return LoadDataBlockCC(
-                 reg, offsetof(Context, hostState.scratchRegisterValue), cond)
+      return LoadDataBlockCC(reg, offsetof(Context, scratchRegisterValue), cond)
           .reloc(execBlock, cpumode);
     } else {
       // need a 4 bytes instruction as the size of an RelocatableInst should not

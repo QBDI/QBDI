@@ -85,8 +85,7 @@ public:
 
   bool canTransferExecution(GPRState *gprState) const;
 
-  bool transferExecution(rword addr, GPRState *gprState,
-                         GlobalContext *globalCtx);
+  bool transferExecution(rword addr, GlobalContext *globalCtx);
 };
 
 } // namespace QBDI

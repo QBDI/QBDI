@@ -42,16 +42,17 @@ RelocatableInst::UniquePtrVec getExecBlockPrologue(const LLVMCPU &llvmcpu) {
 
   // Save host SP
   // ============
-  append(prologue, SaveReg(Reg(REG_SP), Offset(offsetof(Context, hostState.sp)))
+  append(prologue, SaveReg(Reg(REG_SP), Offset(offsetof(Context, hostSp)))
                        .genReloc(llvmcpu));
 
   // set R0 to the address of the dataBlock
   append(prologue, SetDataBlockAddress(Reg(0)).genReloc(llvmcpu));
 
+  // load ptrGlobalContext in R1
+  prologue.push_back(NoReloc::unique(
+      ldri12(Reg(1), Reg(0), offsetof(Context, ptrGlobalContext))));
+
   if (not llvmcpu.hasOptions(Options::OPT_DISABLE_FPR)) {
-    // set R1 at the begin of FPRState
-    prologue.push_back(NoReloc::unique(
-        ldri12(Reg(1), Reg(0), offsetof(Context, hostState.ptrGlobalContext))));
     // load fpscr in R2
     prologue.push_back(NoReloc::unique(
         ldri12(Reg(2), Reg(1), offsetof(GlobalContext, fprState.fpscr))));
@@ -69,11 +70,17 @@ RelocatableInst::UniquePtrVec getExecBlockPrologue(const LLVMCPU &llvmcpu) {
     // Restore FPSCR
     // =============
     prologue.push_back(Vmsr(CPUMode::ARM, Reg(2)));
-  }
 
-  // set R0 at the begin of GPRState
-  prologue.push_back(
-      Add(CPUMode::ARM, Reg(0), Reg(0), Constant(offsetof(Context, gprState))));
+    // set R0 at the begin of GPRState. R1 was advanced by 16 D-registers
+    // (128 bytes) through the writeback above.
+    prologue.push_back(
+        Add(CPUMode::ARM, Reg(0), Reg(1),
+            Constant(offsetof(GlobalContext, gprState) - 16 * 8)));
+  } else {
+    // set R0 at the begin of GPRState
+    prologue.push_back(Add(CPUMode::ARM, Reg(0), Reg(1),
+                           Constant(offsetof(GlobalContext, gprState))));
+  }
 
   // Restore CPSR
   // ============
@@ -89,8 +96,8 @@ RelocatableInst::UniquePtrVec getExecBlockPrologue(const LLVMCPU &llvmcpu) {
 
   // Jump selector
   // =============
-  prologue.push_back(LoadDataBlock::unique(
-      Reg(REG_PC), Offset(offsetof(Context, hostState.selector))));
+  prologue.push_back(
+      LoadDataBlock::unique(Reg(REG_PC), Offset(offsetof(Context, selector))));
 
   return prologue;
 }
@@ -98,16 +105,18 @@ RelocatableInst::UniquePtrVec getExecBlockPrologue(const LLVMCPU &llvmcpu) {
 RelocatableInst::UniquePtrVec getExecBlockEpilogue(const LLVMCPU &llvmcpu) {
   RelocatableInst::UniquePtrVec epilogue;
 
-  // Save R0
-  // =======
-  append(epilogue, SaveReg(Reg(0), Offset(offsetof(Context, gprState.r0)))
-                       .genReloc(llvmcpu));
+  // R0 is used as a pivot register to address the GlobalContext: stash its
+  // real value locally, then save it last through the pivot.
+  constexpr Offset r0SavedOffset = Offset::savedTemporaryRegister(Reg(0));
+  append(epilogue, SaveReg(Reg(0), r0SavedOffset).genReloc(llvmcpu));
 
-  // set R0 to the address of the dataBlock
+  // set R0 to the address of the dataBlock, then load ptrGlobalContext
   append(epilogue, SetDataBlockAddress(Reg(0)).genReloc(llvmcpu));
-  // Set R0 to GPRState.r1
+  epilogue.push_back(NoReloc::unique(
+      ldri12(Reg(0), Reg(0), offsetof(Context, ptrGlobalContext))));
+  // Set R0 to GlobalContext::gprState.r1
   epilogue.push_back(Add(CPUMode::ARM, Reg(0), Reg(0),
-                         Constant(offsetof(Context, gprState.r1))));
+                         Constant(offsetof(GlobalContext, gprState.r1))));
 
   // Save R1-R12 SP LR
   epilogue.push_back(
@@ -117,14 +126,25 @@ RelocatableInst::UniquePtrVec getExecBlockEpilogue(const LLVMCPU &llvmcpu) {
   // =========
   epilogue.push_back(Mrs(CPUMode::ARM, Reg(1)));
   epilogue.push_back(
-      StoreDataBlock::unique(Reg(1), Offset(offsetof(Context, gprState.cpsr))));
+      NoReloc::unique(stri12(Reg(1), Reg(0),
+                             offsetof(GlobalContext, gprState.cpsr) -
+                                 offsetof(GlobalContext, gprState.r1))));
+
+  // Restore the real value of R0 and save it
+  // =========================================
+  append(epilogue, LoadReg(Reg(1), r0SavedOffset).genReloc(llvmcpu));
+  epilogue.push_back(
+      NoReloc::unique(stri12(Reg(1), Reg(0),
+                             offsetof(GlobalContext, gprState.r0) -
+                                 offsetof(GlobalContext, gprState.r1))));
 
   if (not llvmcpu.hasOptions(Options::OPT_DISABLE_FPR)) {
-    // set R1 at the begin of FPRState (from the gprState.r1)
-    epilogue.push_back(
-        NoReloc::unique(ldri12(Reg(1), Reg(0),
-                               offsetof(Context, hostState.ptrGlobalContext) -
-                                   offsetof(Context, gprState.r1))));
+    // set R1 at the begin of FPRState. R0 still points at
+    // GlobalContext::gprState.r1, so relocate it by subtraction instead of
+    // reloading ptrGlobalContext.
+    epilogue.push_back(Add(
+        CPUMode::ARM, Reg(1), Reg(0),
+        Constant(-static_cast<sword>(offsetof(GlobalContext, gprState.r1)))));
     // Restore FPSCR
     // =============
     epilogue.push_back(Vmrs(CPUMode::ARM, Reg(2)));
@@ -144,7 +164,7 @@ RelocatableInst::UniquePtrVec getExecBlockEpilogue(const LLVMCPU &llvmcpu) {
 
   // Restore host SP
   // ===============
-  append(epilogue, LoadReg(Reg(REG_SP), Offset(offsetof(Context, hostState.sp)))
+  append(epilogue, LoadReg(Reg(REG_SP), Offset(offsetof(Context, hostSp)))
                        .genReloc(llvmcpu));
 
   // Return to host
@@ -159,6 +179,7 @@ RelocatableInst::UniquePtrVec getExecBlockEpilogue(const LLVMCPU &llvmcpu) {
 RelocatableInst::UniquePtrVec getTerminator(const LLVMCPU &llvmcpu,
                                             rword address) {
   RelocatableInst::UniquePtrVec terminator;
+  constexpr Offset lrSavedOffset = Offset::savedTemporaryRegister(Reg(REG_LR));
 
   // Set the LSB to the CPUMode
   if (llvmcpu.getCPUMode() == CPUMode::ARM) {
@@ -169,13 +190,10 @@ RelocatableInst::UniquePtrVec getTerminator(const LLVMCPU &llvmcpu,
 
   // for thumb, any register can be used to be the scratch register
   // except LR. Used LR to saved the next address
-  append(terminator,
-         SaveReg(Reg(REG_LR), Offset(Reg(REG_LR))).genReloc(llvmcpu));
+  append(terminator, SaveReg(Reg(REG_LR), lrSavedOffset).genReloc(llvmcpu));
   terminator.push_back(LoadImm::unique(Reg(REG_LR), address));
-  append(terminator,
-         SaveReg(Reg(REG_LR), Offset(Reg(REG_PC))).genReloc(llvmcpu));
-  append(terminator,
-         LoadReg(Reg(REG_LR), Offset(Reg(REG_LR))).genReloc(llvmcpu));
+  append(terminator, SaveReg(Reg(REG_LR), Offset::savedPC()).genReloc(llvmcpu));
+  append(terminator, LoadReg(Reg(REG_LR), lrSavedOffset).genReloc(llvmcpu));
 
   return terminator;
 }
@@ -204,13 +222,14 @@ changeScratchRegister(const LLVMCPU &llvmcpu, RegLLVM oldSR, RegLLVM nextSR_) {
   changeReloc.push_back(RelocTag::unique(RelocTagChangeScratchRegister));
 
   // save the temporary register
-  changeReloc.push_back(NoReloc::unique(t2stri12(tmp, oldSR, tmp.offset())));
+  changeReloc.push_back(NoReloc::unique(
+      t2stri12(tmp, oldSR, Offset::savedTemporaryRegister(tmp))));
   // load the real value of the old SR
   changeReloc.push_back(NoReloc::unique(
-      t2ldri12(tmp, oldSR, offsetof(Context, hostState.scratchRegisterValue))));
+      t2ldri12(tmp, oldSR, offsetof(Context, scratchRegisterValue))));
   // backup the real value of the next SR
-  changeReloc.push_back(NoReloc::unique(t2stri12(
-      nextSR, oldSR, offsetof(Context, hostState.scratchRegisterValue))));
+  changeReloc.push_back(NoReloc::unique(
+      t2stri12(nextSR, oldSR, offsetof(Context, scratchRegisterValue))));
   // change the SR
   changeReloc.push_back(NoReloc::unique(tmovr(nextSR, oldSR)));
   // restore the value of the old SR
@@ -218,9 +237,10 @@ changeScratchRegister(const LLVMCPU &llvmcpu, RegLLVM oldSR, RegLLVM nextSR_) {
   // change the index of the SRregister
   changeReloc.push_back(NoReloc::unique(t2movi(tmp, nextSR.getID())));
   changeReloc.push_back(NoReloc::unique(
-      t2stri12(tmp, nextSR, offsetof(Context, hostState.currentSROffset))));
+      t2stri12(tmp, nextSR, offsetof(Context, currentSROffset))));
   // restore the temporary register
-  changeReloc.push_back(NoReloc::unique(t2ldri12(tmp, nextSR, tmp.offset())));
+  changeReloc.push_back(NoReloc::unique(
+      t2ldri12(tmp, nextSR, Offset::savedTemporaryRegister(tmp))));
 
   return changeReloc;
 }

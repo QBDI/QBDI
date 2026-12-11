@@ -142,6 +142,12 @@ std::unique_ptr<RelocatableInst> Fxsave(RegLLVM base, rword offset);
 
 std::unique_ptr<RelocatableInst> Fxrstor(RegLLVM base, rword offset);
 
+std::unique_ptr<RelocatableInst> LoadRegOffset(RegLLVM dst, RegLLVM base,
+                                               rword offset);
+
+std::unique_ptr<RelocatableInst> SaveRegOffset(RegLLVM src, RegLLVM base,
+                                               rword offset);
+
 std::unique_ptr<RelocatableInst> Vextractf128(RegLLVM base, rword offset,
                                               RegLLVM src, Constant regoffset);
 

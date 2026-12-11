@@ -61,9 +61,7 @@ Engine::Engine(const std::string &_cpu, const std::vector<std::string> &_mattrs,
   // Get Patch rules Assembly for this architecture
   patchRuleAssembly = std::make_unique<PatchRuleAssembly>(options);
 
-  gprState = std::make_unique<GPRState>();
   globalState = std::make_unique<GlobalContext>();
-  curGPRState = gprState.get();
 
   initGPRState();
   initFPRState();
@@ -96,9 +94,7 @@ Engine::Engine(const Engine &other)
     instrRules.emplace_back(r.first, r.second->clone());
   }
 
-  gprState = std::make_unique<GPRState>();
   globalState = std::make_unique<GlobalContext>();
-  curGPRState = gprState.get();
   setGPRState(other.getGPRState());
   setFPRState(other.getFPRState());
 
@@ -174,7 +170,9 @@ void Engine::changeVMInstanceRef(VMInstanceRef vminstance) {
   }
 }
 
-void Engine::initGPRState() { memset(gprState.get(), 0, sizeof(GPRState)); }
+void Engine::initGPRState() {
+  memset(&(globalState->gprState), 0, sizeof(GPRState));
+}
 
 void Engine::initFPRState() {
   memset(&(globalState->fprState), 0, sizeof(FPRState));
@@ -188,13 +186,13 @@ void Engine::initFPRState() {
 #endif
 }
 
-GPRState *Engine::getGPRState() const { return curGPRState; }
+GPRState *Engine::getGPRState() const { return &(globalState->gprState); }
 
 FPRState *Engine::getFPRState() const { return &(globalState->fprState); }
 
 void Engine::setGPRState(const GPRState *gprState) {
   QBDI_REQUIRE_ACTION(gprState, return);
-  *(this->curGPRState) = *gprState;
+  globalState->gprState = *gprState;
 }
 
 void Engine::setFPRState(const FPRState *fprState) {
@@ -430,7 +428,7 @@ bool Engine::run(rword start, rword stop) {
   rword currentPC = start;
   bool hasRan = false;
   bool warnAuthPC = true;
-  curGPRState = gprState.get();
+  GPRState *gprState = &(globalState->gprState);
 
   rword basicBlockBeginAddr = 0;
   rword basicBlockEndAddr = 0;
@@ -448,14 +446,14 @@ bool Engine::run(rword start, rword stop) {
 
     // If this PC is not instrumented try to transfer execution
     if (execBroker->isInstrumented(currentPC) == false and
-        execBroker->canTransferExecution(curGPRState)) {
+        execBroker->canTransferExecution(gprState)) {
 
 #if defined(QBDI_ARCH_ARM)
       // Handle ARM mode
       // If we switch to the execbroker without an exchange, keep the current
       // mode
-      bool changeCPUMode = curExecBlock == nullptr ||
-                           curExecBlock->getContext()->hostState.exchange == 1;
+      bool changeCPUMode =
+          curExecBlock == nullptr || curExecBlock->getContext()->exchange == 1;
       if (not changeCPUMode) {
         if (curCPUMode == CPUMode::Thumb) {
           currentPC = currentPC | 1;
@@ -470,14 +468,11 @@ bool Engine::run(rword start, rword stop) {
       basicBlockEndAddr = 0;
 
       QBDI_DEBUG("Executing 0x{:x} through execBroker", currentPC);
-      action =
-          signalEvent(EXEC_TRANSFER_CALL, currentPC, nullptr, 0, curGPRState);
+      action = signalEvent(EXEC_TRANSFER_CALL, currentPC, nullptr, 0);
       // transfer execution
       if (action == CONTINUE) {
-        execBroker->transferExecution(currentPC, curGPRState,
-                                      globalState.get());
-        action = signalEvent(EXEC_TRANSFER_RETURN, currentPC, nullptr, 0,
-                             curGPRState);
+        execBroker->transferExecution(currentPC, globalState.get());
+        action = signalEvent(EXEC_TRANSFER_RETURN, currentPC, nullptr, 0);
       }
     }
     // Else execute through DBI
@@ -487,8 +482,8 @@ bool Engine::run(rword start, rword stop) {
 #if defined(QBDI_ARCH_ARM)
       // Handle ARM mode switching, only at the start of an execution or when
       // the guest signal an exchange.
-      bool changeCPUMode = curExecBlock == nullptr ||
-                           curExecBlock->getContext()->hostState.exchange == 1;
+      bool changeCPUMode =
+          curExecBlock == nullptr || curExecBlock->getContext()->exchange == 1;
       if (changeCPUMode) {
         curCPUMode = currentPC & 1 ? CPUMode::Thumb : CPUMode::ARM;
         QBDI_DEBUG("CPUMode set to {}",
@@ -508,9 +503,6 @@ bool Engine::run(rword start, rword stop) {
 
       // Is cache flush pending?
       if (blockManager->isFlushPending()) {
-        // Backup gprState
-        *gprState = *curGPRState;
-        curGPRState = gprState.get();
         // Commit the flush
         blockManager->flushCommit();
       }
@@ -539,14 +531,8 @@ bool Engine::run(rword start, rword stop) {
         basicBlockBeginAddr = currentPC;
       }
 
-      // Set context if necessary
-      if (&(curExecBlock->getContext()->gprState) != curGPRState) {
-        curExecBlock->getContext()->gprState = *curGPRState;
-      }
-      curGPRState = &(curExecBlock->getContext()->gprState);
-
-      action = signalEvent(event, currentPC, &currentSequence,
-                           basicBlockBeginAddr, curGPRState);
+      action =
+          signalEvent(event, currentPC, &currentSequence, basicBlockBeginAddr);
 
       if (action == CONTINUE) {
         hasRan = true;
@@ -554,14 +540,13 @@ bool Engine::run(rword start, rword stop) {
         // Signal events if normal exit
         if (action == CONTINUE) {
           if (basicBlockEndAddr == currentSequence.seqEnd) {
-            action =
-                signalEvent(SEQUENCE_EXIT | BASIC_BLOCK_EXIT, currentPC,
-                            &currentSequence, basicBlockBeginAddr, curGPRState);
+            action = signalEvent(SEQUENCE_EXIT | BASIC_BLOCK_EXIT, currentPC,
+                                 &currentSequence, basicBlockBeginAddr);
             basicBlockBeginAddr = 0;
             basicBlockEndAddr = 0;
           } else {
             action = signalEvent(SEQUENCE_EXIT, currentPC, &currentSequence,
-                                 basicBlockBeginAddr, curGPRState);
+                                 basicBlockBeginAddr);
           }
         }
       }
@@ -576,7 +561,7 @@ bool Engine::run(rword start, rword stop) {
       curExecBlock = nullptr;
     }
     // Get next block PC
-    currentPC = QBDI_GPR_GET(curGPRState, REG_PC);
+    currentPC = QBDI_GPR_GET(gprState, REG_PC);
     rword noAuthPC = strip_ptrauth(currentPC);
     if (currentPC != noAuthPC) {
       if (warnAuthPC) {
@@ -593,9 +578,6 @@ bool Engine::run(rword start, rword stop) {
                stop);
   } while (currentPC != stop);
 
-  // Copy final context
-  *gprState = *curGPRState;
-  curGPRState = gprState.get();
   curExecBlock = nullptr;
   running = false;
 
@@ -663,8 +645,7 @@ bool Engine::setVMEventCB(uint32_t id, VMCallback cbk, void *data) {
 }
 
 VMAction Engine::signalEvent(VMEvent event, rword currentPC,
-                             const SeqLoc *seqLoc, rword basicBlockBegin,
-                             GPRState *gprState) {
+                             const SeqLoc *seqLoc, rword basicBlockBegin) {
   if ((event & eventMask) == 0) {
     return CONTINUE;
   }
@@ -676,6 +657,7 @@ VMAction Engine::signalEvent(VMEvent event, rword currentPC,
     vmState.sequenceStart = seqLoc->seqStart;
     vmState.sequenceEnd = seqLoc->seqEnd;
   }
+  GPRState *gprState = &(globalState->gprState);
   FPRState *fprState = &(globalState->fprState);
 
   VMAction action = CONTINUE;

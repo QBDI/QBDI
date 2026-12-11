@@ -630,6 +630,26 @@ RelocatableInst::UniquePtr Fxrstor(RegLLVM base, rword offset) {
                                   ((is_x86_64) ? 0 : 1));
 }
 
+RelocatableInst::UniquePtr LoadRegOffset(RegLLVM dst, RegLLVM base,
+                                         rword offset) {
+  if constexpr (is_x86_64)
+    return NoRelocSized::unique(mov64rm(dst, base, 1, 0, offset, 0),
+                                lenInstLEAtype(base, 0, offset, 0));
+  else
+    return NoRelocSized::unique(mov32rm(dst, base, 1, 0, offset, 0),
+                                lenInstLEAtype(base, 0, offset, 0));
+}
+
+RelocatableInst::UniquePtr SaveRegOffset(RegLLVM src, RegLLVM base,
+                                         rword offset) {
+  if constexpr (is_x86_64)
+    return NoRelocSized::unique(mov64mr(base, 1, 0, offset, 0, src),
+                                lenInstLEAtype(base, 0, offset, 0));
+  else
+    return NoRelocSized::unique(mov32mr(base, 1, 0, offset, 0, src),
+                                lenInstLEAtype(base, 0, offset, 0));
+}
+
 RelocatableInst::UniquePtr Vextractf128(RegLLVM base, rword offset, RegLLVM src,
                                         Constant regoffset) {
   return NoRelocSized::unique(vextractf128(base, offset, src, regoffset), 10);

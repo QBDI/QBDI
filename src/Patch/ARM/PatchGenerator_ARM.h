@@ -63,7 +63,7 @@ public:
   /*! Output:
    *
    * LDR REG32 temp, MEM32 Shadow(IMM32 1)
-   * STR REG32 temp, MEM32 DSataBlock[Offset(hostState.exchange)]
+   * STR REG32 temp, MEM32 DSataBlock[Offset(exchange)]
    */
   std::vector<std::unique_ptr<RelocatableInst>>
   generate(const Patch &patch, TempManager &temp_manager) const override;
@@ -84,7 +84,7 @@ public:
   /*! Output:
    *
    * LDR REG32 temp, MEM32 Shadow(IMM32 1)
-   * STR REG32 temp, MEM32 DSataBlock[Offset(hostState.exchange)]
+   * STR REG32 temp, MEM32 DSataBlock[Offset(exchange)]
    */
   std::vector<std::unique_ptr<RelocatableInst>>
   generate(const Patch &patch, TempManager &temp_manager) const override;
@@ -278,6 +278,9 @@ class WriteTempCC : public AutoClone<PatchGenerator, WriteTempCC> {
 
   Temp temp;
   Offset offset;
+  GlobalOffset globalOffset;
+  Temp addrTemp;
+  enum { OffsetType, GlobalOffsetType } type;
 
 public:
   /*! Write a temporary value in the data block at the specified offset if the
@@ -289,7 +292,24 @@ public:
    * @param[in] offset  The offset in the data block where the temporary
    *                    will be written.
    */
-  WriteTempCC(Temp temp, Offset offset) : temp(temp), offset(offset) {}
+  WriteTempCC(Temp temp, Offset offset)
+      : temp(temp), offset(offset), globalOffset(0), addrTemp(0),
+        type(OffsetType) {}
+
+  /*! Write a temporary value in the GlobalContext at the specified offset if
+   * the condition of the instruction is reached, addressed through a
+   * temporary holding its address.
+   *
+   * @param[in] temp         A temporary which will be written.
+   *                         The value of the temporary is unchanged.
+   * @param[in] globalOffset The offset in the GlobalContext where the
+   *                         temporary will be written.
+   * @param[in] addrTemp     A temporary holding the address of the
+   *                         GlobalContext.
+   */
+  WriteTempCC(Temp temp, GlobalOffset globalOffset, Temp addrTemp)
+      : temp(temp), offset(0), globalOffset(globalOffset), addrTemp(addrTemp),
+        type(GlobalOffsetType) {}
 
   /*! Output:
    *
@@ -299,7 +319,7 @@ public:
   generate(const Patch &patch, TempManager &temp_manager) const override;
 
   inline bool modifyPC() const override {
-    return offset == Offset(Reg(REG_PC));
+    return type == OffsetType and offset == Offset::savedPC();
   }
 };
 
@@ -307,7 +327,9 @@ class WriteOperandCC : public AutoClone<PatchGenerator, WriteOperandCC> {
   Operand op;
   Offset offset;
   Shadow shadow;
-  enum { OffsetType, ShadowType } type;
+  GlobalOffset globalOffset;
+  Temp addrTemp;
+  enum { OffsetType, ShadowType, GlobalOffsetType } type;
 
 public:
   /*! Obtain the value of the operand op and copy it's value to the Datablock
@@ -319,7 +341,8 @@ public:
    *                    will be written.
    */
   WriteOperandCC(Operand op, Offset offset)
-      : op(op), offset(offset), shadow(0), type(OffsetType) {}
+      : op(op), offset(offset), shadow(0), globalOffset(0), addrTemp(0),
+        type(OffsetType) {}
 
   /*! Obtain the value of the operand op and copy it's value to a shadow.
    * The value is only written if the condition of the instruction is
@@ -330,7 +353,24 @@ public:
    * @param[in] shadow  The shadow where the operand value will be written.
    */
   WriteOperandCC(Operand op, Shadow shadow)
-      : op(op), offset(0), shadow(shadow), type(ShadowType) {}
+      : op(op), offset(0), shadow(shadow), globalOffset(0), addrTemp(0),
+        type(ShadowType) {}
+
+  /*! Obtain the value of the operand op and copy it's value to the
+   * GlobalContext at the specified offset if the condition of the
+   * instruction is reached, addressed through a temporary holding its
+   * address.
+   *
+   * @param[in] op           The operand index (relative to the instruction
+   *                         LLVM MCInst representation) to be copied.
+   * @param[in] globalOffset The offset in the GlobalContext where the
+   *                         operand will be written.
+   * @param[in] addrTemp     A temporary holding the address of the
+   *                         GlobalContext.
+   */
+  WriteOperandCC(Operand op, GlobalOffset globalOffset, Temp addrTemp)
+      : op(op), offset(0), shadow(0), globalOffset(globalOffset),
+        addrTemp(addrTemp), type(GlobalOffsetType) {}
 
   /*!
    * Output:
@@ -340,7 +380,7 @@ public:
   generate(const Patch &patch, TempManager &temp_manager) const override;
 
   inline bool modifyPC() const override {
-    return offset == Offset(Reg(REG_PC));
+    return type == OffsetType and offset == Offset::savedPC();
   }
 };
 

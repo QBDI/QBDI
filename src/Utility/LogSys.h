@@ -64,17 +64,17 @@ class Patch;
     QBDI_ERROR("Assertion Failed : {}", #req); \
     ac;                                        \
   }
+[[noreturn]] void abortProcess();
+
 #define QBDI_REQUIRE_ABORT(req, ...) \
   if (!(req)) {                      \
     QBDI_CRITICAL(__VA_ARGS__);      \
-    spdlog::shutdown();              \
-    abort();                         \
+    ::QBDI::abortProcess();          \
   }
 #define QBDI_ABORT(...)         \
   do {                          \
     QBDI_CRITICAL(__VA_ARGS__); \
-    spdlog::shutdown();         \
-    abort();                    \
+    ::QBDI::abortProcess();     \
   } while (0);
 
 // formatter of internal enum

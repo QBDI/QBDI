@@ -111,7 +111,7 @@ SimulateCall::generate(const Patch &patch, TempManager &temp_manager) const {
         patch);
   }
 
-  append(p, WriteTemp(temp, Offset(Reg(REG_PC))).generate(patch, temp_manager));
+  append(p, WriteTemp(temp, Offset::savedPC()).generate(patch, temp_manager));
   append(p, GetPCOffset(temp, Constant(0)).generate(patch, temp_manager));
 
   if (opcode == llvm::X86::CALLpcrel16 or opcode == llvm::X86::CALL16r or
@@ -161,7 +161,7 @@ SimulateRet::generate(const Patch &patch, TempManager &temp_manager) const {
     p.push_back(
         Add(Reg(REG_SP), Reg(REG_SP), Constant(inst.getOperand(0).getImm())));
   }
-  append(p, WriteTemp(temp, Offset(Reg(REG_PC))).generate(patch, temp_manager));
+  append(p, WriteTemp(temp, Offset::savedPC()).generate(patch, temp_manager));
 
   return p;
 }
@@ -208,7 +208,7 @@ SimulateLret::generate(const Patch &patch, TempManager &temp_manager) const {
   }
   p.push_back(Add(Reg(REG_SP), Reg(REG_SP), Constant(stackDelta)));
 
-  append(p, WriteTemp(temp, Offset(Reg(REG_PC))).generate(patch, temp_manager));
+  append(p, WriteTemp(temp, Offset::savedPC()).generate(patch, temp_manager));
 
   return p;
 }

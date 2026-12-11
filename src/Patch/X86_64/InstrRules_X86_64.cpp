@@ -51,11 +51,11 @@ RelocatableInst::UniquePtrVec getBreakToHost(Reg temp, const Patch &patch,
     breakToHost.push_back(Add(temp, Reg(REG_PC), 19));
   // Set the selector to this address so the execution can be resumed when the
   // exec block will be reexecuted
-  append(breakToHost,
-         SaveReg(temp, Offset(offsetof(Context, hostState.selector)))
-             .genReloc(*patch.llvmcpu));
+  append(breakToHost, SaveReg(temp, Offset(offsetof(Context, selector)))
+                          .genReloc(*patch.llvmcpu));
   // Restore the temporary register
-  append(breakToHost, LoadReg(temp, Offset(temp)).genReloc(*patch.llvmcpu));
+  append(breakToHost, LoadReg(temp, Offset::savedTemporaryRegister(temp))
+                          .genReloc(*patch.llvmcpu));
   // Jump to the epilogue to break to the host
   append(breakToHost, JmpEpilogue().genReloc(*patch.llvmcpu));
 

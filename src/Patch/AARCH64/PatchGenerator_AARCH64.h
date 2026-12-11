@@ -121,6 +121,25 @@ public:
   generate(const Patch &patch, TempManager &temp_manager) const override;
 };
 
+class ClearGlobalOffset : public AutoClone<PatchGenerator, ClearGlobalOffset> {
+  GlobalOffset offset;
+  Temp addrTemp;
+
+public:
+  /*! Write zero (using XZR) at the specified offset of the GlobalContext,
+   * addressed through a temporary holding its address.
+   *
+   * @param[in] offset    The offset in the GlobalContext to clear.
+   * @param[in] addrTemp  A temporary holding the address of the
+   *                      GlobalContext.
+   */
+  ClearGlobalOffset(GlobalOffset offset, Temp addrTemp)
+      : offset(offset), addrTemp(addrTemp) {}
+
+  std::vector<std::unique_ptr<RelocatableInst>>
+  generate(const Patch &patch, TempManager &temp_manager) const override;
+};
+
 class CondExclusifLoad : public AutoClone<PatchGenerator, CondExclusifLoad> {
   Temp temp;
   Temp temp2;

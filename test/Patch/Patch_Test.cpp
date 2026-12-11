@@ -63,7 +63,7 @@ TEST_CASE_METHOD(Patch_Test, "Patch_Test-FibonacciRecursion") {
   FullContext inputState;
 
   initContext(inputState);
-  QBDI_GPR_SET(&inputState.ctx.gprState, 0, (rand() % 20) + 2);
+  QBDI_GPR_SET(&inputState.globalCtx.gprState, 0, (rand() % 20) + 2);
   comparedExec(FibonacciRecursion_s, inputState, 4096);
 }
 
@@ -72,6 +72,6 @@ TEST_CASE_METHOD(Patch_Test, "Patch_Test-StackTricks") {
   FullContext inputState;
 
   initContext(inputState);
-  QBDI_GPR_SET(&inputState.ctx.gprState, 0, (rand() % 20) + 2);
+  QBDI_GPR_SET(&inputState.globalCtx.gprState, 0, (rand() % 20) + 2);
   comparedExec(StackTricks_s, inputState, 4096);
 }

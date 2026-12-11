@@ -38,11 +38,13 @@ void TempManager::generateSaveRestoreInstructions(
 
   for (Reg r : usedRegisters) {
     if (shouldRestore(r)) {
-      append(saveInst, SaveReg(r, Offset(r)).genReloc(*patch.llvmcpu));
+      append(saveInst, SaveReg(r, Offset::savedTemporaryRegister(r))
+                           .genReloc(*patch.llvmcpu));
       if (unrestoredReg.size() < unrestoredRegNum) {
         unrestoredReg.push_back(r);
       } else {
-        append(restoreInst, LoadReg(r, Offset(r)).genReloc(*patch.llvmcpu));
+        append(restoreInst, LoadReg(r, Offset::savedTemporaryRegister(r))
+                                .genReloc(*patch.llvmcpu));
       }
     } else {
       unrestoredReg.push_back(r);

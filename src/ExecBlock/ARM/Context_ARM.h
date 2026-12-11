@@ -18,14 +18,20 @@
 #ifndef CONTEXT_ARM_H
 #define CONTEXT_ARM_H
 
+#include <stddef.h>
+
 #include "QBDI/State.h"
 
 namespace QBDI {
 
-/*! ARM Host context.
+constexpr rword numTemporaryRegisterContext =
+    offsetof(GPRState, pc) / sizeof(rword);
+static_assert(numTemporaryRegisterContext == AVAILABLE_GPR + 2);
+
+/*! ARM Execution context.
  */
-struct QBDI_ALIGNED(4) HostState {
-  rword sp;
+struct QBDI_ALIGNED(4) Context {
+  rword hostSp;
   rword selector;
   rword callback;
   rword data;
@@ -36,18 +42,13 @@ struct QBDI_ALIGNED(4) HostState {
   rword scratchRegisterValue;
   rword currentSROffset;
   rword ptrGlobalContext;
-};
-
-/*! ARM Execution context.
- */
-struct QBDI_ALIGNED(4) Context {
-  // hostState needs to be first for relative addressing range reasons
-  HostState hostState;
-  GPRState gprState;
+  rword savedTemporaryRegister[numTemporaryRegisterContext];
+  rword savedPC;
 };
 
 struct GlobalContext {
-  FPRState fprState;
+  FPRState fprState{};
+  GPRState gprState{};
 };
 
 } // namespace QBDI

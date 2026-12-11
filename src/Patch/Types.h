@@ -95,13 +95,13 @@ public:
    *
    *  @param[in] id The id of the register to represent.
    */
-  inline Reg(unsigned int id) : id(id) {};
+  constexpr Reg(unsigned int id) : id(id) {};
 
   /*! Get back the id of the register in GPRState
    *
    * @return GPRState register id.
    */
-  inline unsigned int getID() const { return id; }
+  constexpr unsigned int getID() const { return id; }
 
   /*! Convert this structure to an LLVM register id.
    *
@@ -114,15 +114,6 @@ public:
    * @return llvm register id.
    */
   inline unsigned int getValue() const { return GPR_ID[id].getValue(); }
-
-  /*! Return the offset of this register storage in the context part of the data
-   * block.
-   *
-   * @return The offset.
-   */
-  inline rword offset() const {
-    return offsetof(Context, gprState) + sizeof(rword) * id;
-  }
 
   inline bool operator==(const RegLLVM &o) const { return o == *this; }
 
@@ -194,25 +185,83 @@ struct Offset {
 
   int64_t offset;
 
+  /*! Abort with an error message when a register id is out of
+   * Context::savedTemporaryRegister bounds.
+   *
+   * @param[in] id The out-of-bounds register id.
+   */
+  static void abortSavedTemporaryRegisterOOB(unsigned int id);
+
 public:
   /*! Allocate a new offset variable with its offset value.
    *
    *  @param[in] offset The offset value
    */
-  inline Offset(int64_t offset) : offset(offset) {}
+  constexpr Offset(int64_t offset) : offset(offset) {}
 
-  /*! Allocate a new offset variable with the offset in the context of a
-   * specific register.
+  /*! Return the offset of a register's scratch save slot, used by the
+   * TempManager to save/restore a borrowed register independently of
+   * GPRState. Called with a register id known at compile time (a literal
+   * or a const/constexpr value), an out-of-bounds id is a compile error;
+   * otherwise it is checked and rejected at runtime.
    *
-   *  @param[in] reg The register whose offset to represent.
+   * @param[in] reg The register whose scratch slot to represent.
+   *
+   * @return The offset.
    */
-  inline Offset(Reg reg) : offset(reg.offset()) {}
+  static constexpr Offset savedTemporaryRegister(Reg reg) {
+    if (reg.getID() >= numTemporaryRegisterContext) {
+      abortSavedTemporaryRegisterOOB(reg.getID());
+    }
+    return Offset(offsetof(Context, savedTemporaryRegister) +
+                  sizeof(rword) * reg.getID());
+  }
+
+  /*! Return the offset of the PC value staged for the next basic block.
+   * Written by the control-flow instruction that computed it (or, if none
+   * did, by the terminator or the breakToHost code), and read back into
+   * GPRState.pc/eip/rip once execution returns to the host.
+   *
+   * @return The offset.
+   */
+  static constexpr Offset savedPC() {
+    return Offset(offsetof(Context, savedPC));
+  }
 
   /*! Convert this structure to its value.
    *
    * @return This offset value.
    */
-  inline operator int64_t() const { return offset; }
+  constexpr operator int64_t() const { return offset; }
+};
+
+/*! Structure representing a memory offset variable in the GlobalContext.
+ */
+struct GlobalOffset {
+
+  int64_t offset;
+
+public:
+  /*! Allocate a new offset variable with its offset value.
+   *
+   *  @param[in] offset The offset value
+   */
+  constexpr GlobalOffset(int64_t offset) : offset(offset) {}
+
+  /*! Allocate a new offset variable pointing to a register storage in
+   * GPRState, in the GlobalContext.
+   *
+   *  @param[in] reg The register whose GPRState offset to represent.
+   */
+  constexpr GlobalOffset(Reg reg)
+      : offset(offsetof(GlobalContext, gprState) +
+               sizeof(rword) * reg.getID()) {}
+
+  /*! Convert this structure to its value.
+   *
+   * @return This offset value.
+   */
+  constexpr operator int64_t() const { return offset; }
 };
 
 /*! Structure representing a temporary register variable in PatchDSL.

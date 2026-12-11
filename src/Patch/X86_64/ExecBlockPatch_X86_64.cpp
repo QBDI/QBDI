@@ -42,19 +42,18 @@ RelocatableInst::UniquePtrVec getExecBlockPrologue(const LLVMCPU &llvmcpu) {
   RelocatableInst::UniquePtrVec prologue;
 
   // Save host SP
-  append(prologue, SaveReg(Reg(REG_SP), Offset(offsetof(Context, hostState.sp)))
+  append(prologue, SaveReg(Reg(REG_SP), Offset(offsetof(Context, hostSp)))
+                       .genReloc(llvmcpu));
+  // Load ptrGlobalContext once: Reg(1) is kept as a pivot to GlobalContext for
+  // the whole prologue (FPR restore, FS/GS, EFLAGS, GPR restore)
+  append(prologue, LoadReg(Reg(1), Offset(offsetof(Context, ptrGlobalContext)))
                        .genReloc(llvmcpu));
   // Restore FPR
   if (not llvmcpu.hasOptions(Options::OPT_DISABLE_FPR)) {
-    append(
-        prologue,
-        LoadReg(Reg(1), Offset(offsetof(Context, hostState.ptrGlobalContext)))
-            .genReloc(llvmcpu));
     auto FXSTORInst = Fxrstor(Reg(1), offsetof(GlobalContext, fprState));
     if (not llvmcpu.hasOptions(Options::OPT_DISABLE_OPTIONAL_FPR)) {
-      append(prologue,
-             LoadReg(Reg(0), Offset(offsetof(Context, hostState.executeFlags)))
-                 .genReloc(llvmcpu));
+      append(prologue, LoadReg(Reg(0), Offset(offsetof(Context, executeFlags)))
+                           .genReloc(llvmcpu));
       prologue.push_back(Test(Reg(0), ExecBlockFlags::needFPU));
       prologue.push_back(Je(FXSTORInst->getSize(llvmcpu)));
     }
@@ -135,36 +134,51 @@ RelocatableInst::UniquePtrVec getExecBlockPrologue(const LLVMCPU &llvmcpu) {
     QBDI_REQUIRE_ABORT(isHostCPUFeaturePresent("fsgsbase"),
                        "Need CPU feature fsgsbase");
 
-    append(prologue,
-           LoadReg(Reg(0), Offset(offsetof(Context, hostState.executeFlags)))
-               .genReloc(llvmcpu));
+    append(prologue, LoadReg(Reg(0), Offset(offsetof(Context, executeFlags)))
+                         .genReloc(llvmcpu));
     prologue.push_back(Test(Reg(0), ExecBlockFlags::needFSGS));
-    prologue.push_back(Je(5 * 4 + 7 * 4));
 
-    append(prologue, LoadReg(Reg(3), Offset(offsetof(Context, gprState.fs)))
-                         .genReloc(llvmcpu));
-    append(prologue, LoadReg(Reg(4), Offset(offsetof(Context, gprState.gs)))
-                         .genReloc(llvmcpu));
-    prologue.push_back(Rdfsbase(Reg(1)));
-    prologue.push_back(Rdgsbase(Reg(2)));
-    prologue.push_back(Wrfsbase(Reg(3)));
-    prologue.push_back(Wrgsbase(Reg(4)));
-    append(prologue, SaveReg(Reg(1), Offset(offsetof(Context, hostState.fs)))
-                         .genReloc(llvmcpu));
-    append(prologue, SaveReg(Reg(2), Offset(offsetof(Context, hostState.gs)))
-                         .genReloc(llvmcpu));
+    // Reg(1) holds ptrGlobalContext and must not be clobbered: use Reg(0)
+    // and Reg(2) for the current host fs/gs instead of Reg(1)/Reg(2)
+    RelocatableInst::UniquePtrVec fsgsBody;
+    fsgsBody.push_back(
+        LoadRegOffset(Reg(3), Reg(1), offsetof(GlobalContext, gprState.fs)));
+    fsgsBody.push_back(
+        LoadRegOffset(Reg(4), Reg(1), offsetof(GlobalContext, gprState.gs)));
+    fsgsBody.push_back(Rdfsbase(Reg(0)));
+    fsgsBody.push_back(Rdgsbase(Reg(2)));
+    fsgsBody.push_back(Wrfsbase(Reg(3)));
+    fsgsBody.push_back(Wrgsbase(Reg(4)));
+    append(
+        fsgsBody,
+        SaveReg(Reg(0), Offset(offsetof(Context, hostFs))).genReloc(llvmcpu));
+    append(
+        fsgsBody,
+        SaveReg(Reg(2), Offset(offsetof(Context, hostGs))).genReloc(llvmcpu));
+
+    prologue.push_back(Je(getUniquePtrVecSize(fsgsBody, llvmcpu)));
+    prologue.insert(prologue.end(), std::make_move_iterator(fsgsBody.begin()),
+                    std::make_move_iterator(fsgsBody.end()));
   }
 #endif // QBDI_ARCH_X86_64
-  // Restore EFLAGS
-  append(prologue, LoadReg(Reg(0), Offset(offsetof(Context, gprState.eflags)))
-                       .genReloc(llvmcpu));
+  // Restore EFLAGS (Reg(1) still holds ptrGlobalContext)
+  prologue.push_back(
+      LoadRegOffset(Reg(0), Reg(1), offsetof(GlobalContext, gprState.eflags)));
   prologue.push_back(Pushr(Reg(0)));
   prologue.push_back(Popf());
-  // Restore GPR
-  for (unsigned int i = 0; i < NUM_GPR - 1; i++)
-    append(prologue, LoadReg(Reg(i), Offset(Reg(i))).genReloc(llvmcpu));
+  // Restore GPR (Reg(1) still holds ptrGlobalContext and is used as a pivot;
+  // its own value is restored last, overwriting the pivot)
+  for (unsigned int i = 0; i < NUM_GPR - 1; i++) {
+    if (i == 1) {
+      continue;
+    }
+    prologue.push_back(LoadRegOffset(
+        Reg(i), Reg(1), offsetof(GlobalContext, gprState) + i * sizeof(rword)));
+  }
+  prologue.push_back(LoadRegOffset(
+      Reg(1), Reg(1), offsetof(GlobalContext, gprState) + 1 * sizeof(rword)));
   // Jump selector
-  prologue.push_back(JmpM(Offset(offsetof(Context, hostState.selector))));
+  prologue.push_back(JmpM(Offset(offsetof(Context, selector))));
 
   return prologue;
 }
@@ -172,54 +186,71 @@ RelocatableInst::UniquePtrVec getExecBlockPrologue(const LLVMCPU &llvmcpu) {
 RelocatableInst::UniquePtrVec getExecBlockEpilogue(const LLVMCPU &llvmcpu) {
   RelocatableInst::UniquePtrVec epilogue;
 
-  // Save GPR
-  for (unsigned int i = 0; i < NUM_GPR - 1; i++)
-    append(epilogue, SaveReg(Reg(i), Offset(Reg(i))).genReloc(llvmcpu));
-  // Restore host SP
-  append(epilogue, LoadReg(Reg(REG_SP), Offset(offsetof(Context, hostState.sp)))
+  // Save GPR. Reg(1) is kept as a pivot to GlobalContext for the whole
+  // epilogue (GPR save, EFLAGS, FS/GS, FPR save). Its own real value is
+  // stashed locally first, then written back last through the pivot itself.
+  append(epilogue, SaveReg(Reg(1), Offset::savedTemporaryRegister(Reg(1)))
                        .genReloc(llvmcpu));
-  // Save EFLAGS
+  append(epilogue, LoadReg(Reg(1), Offset(offsetof(Context, ptrGlobalContext)))
+                       .genReloc(llvmcpu));
+  for (unsigned int i = 0; i < NUM_GPR - 1; i++) {
+    if (i == 1) {
+      continue;
+    }
+    epilogue.push_back(SaveRegOffset(
+        Reg(i), Reg(1), offsetof(GlobalContext, gprState) + i * sizeof(rword)));
+  }
+  append(epilogue, LoadReg(Reg(0), Offset::savedTemporaryRegister(Reg(1)))
+                       .genReloc(llvmcpu));
+  epilogue.push_back(SaveRegOffset(
+      Reg(0), Reg(1), offsetof(GlobalContext, gprState) + 1 * sizeof(rword)));
+  // Restore host SP
+  append(epilogue, LoadReg(Reg(REG_SP), Offset(offsetof(Context, hostSp)))
+                       .genReloc(llvmcpu));
+  // Save EFLAGS (Reg(1) still holds ptrGlobalContext)
   epilogue.push_back(Pushf());
   epilogue.push_back(Popr(Reg(0)));
-  append(epilogue, SaveReg(Reg(0), Offset(offsetof(Context, gprState.eflags)))
-                       .genReloc(llvmcpu));
+  epilogue.push_back(
+      SaveRegOffset(Reg(0), Reg(1), offsetof(GlobalContext, gprState.eflags)));
 #if defined(QBDI_ARCH_X86_64)
   // if enable FS GS
   if (llvmcpu.hasOptions(Options::OPT_ENABLE_FS_GS)) {
     QBDI_REQUIRE_ABORT(isHostCPUFeaturePresent("fsgsbase"),
                        "Need CPU feature fsgsbase");
 
-    append(epilogue,
-           LoadReg(Reg(0), Offset(offsetof(Context, hostState.executeFlags)))
-               .genReloc(llvmcpu));
+    append(epilogue, LoadReg(Reg(0), Offset(offsetof(Context, executeFlags)))
+                         .genReloc(llvmcpu));
     epilogue.push_back(Test(Reg(0), ExecBlockFlags::needFSGS));
-    epilogue.push_back(Je(5 * 4 + 7 * 4));
 
-    append(epilogue, LoadReg(Reg(3), Offset(offsetof(Context, hostState.fs)))
-                         .genReloc(llvmcpu));
-    append(epilogue, LoadReg(Reg(4), Offset(offsetof(Context, hostState.gs)))
-                         .genReloc(llvmcpu));
-    epilogue.push_back(Rdfsbase(Reg(1)));
-    epilogue.push_back(Rdgsbase(Reg(2)));
-    epilogue.push_back(Wrfsbase(Reg(3)));
-    epilogue.push_back(Wrgsbase(Reg(4)));
-    append(epilogue, SaveReg(Reg(1), Offset(offsetof(Context, gprState.fs)))
-                         .genReloc(llvmcpu));
-    append(epilogue, SaveReg(Reg(2), Offset(offsetof(Context, gprState.gs)))
-                         .genReloc(llvmcpu));
+    // Reg(1) holds ptrGlobalContext and must not be clobbered: use Reg(0)
+    // and Reg(2) for the current host fs/gs instead of Reg(1)/Reg(2)
+    RelocatableInst::UniquePtrVec fsgsBody;
+    append(
+        fsgsBody,
+        LoadReg(Reg(3), Offset(offsetof(Context, hostFs))).genReloc(llvmcpu));
+    append(
+        fsgsBody,
+        LoadReg(Reg(4), Offset(offsetof(Context, hostGs))).genReloc(llvmcpu));
+    fsgsBody.push_back(Rdfsbase(Reg(0)));
+    fsgsBody.push_back(Rdgsbase(Reg(2)));
+    fsgsBody.push_back(Wrfsbase(Reg(3)));
+    fsgsBody.push_back(Wrgsbase(Reg(4)));
+    fsgsBody.push_back(
+        SaveRegOffset(Reg(0), Reg(1), offsetof(GlobalContext, gprState.fs)));
+    fsgsBody.push_back(
+        SaveRegOffset(Reg(2), Reg(1), offsetof(GlobalContext, gprState.gs)));
+
+    epilogue.push_back(Je(getUniquePtrVecSize(fsgsBody, llvmcpu)));
+    epilogue.insert(epilogue.end(), std::make_move_iterator(fsgsBody.begin()),
+                    std::make_move_iterator(fsgsBody.end()));
   }
 #endif // QBDI_ARCH_X86_64
-  // Save FPR
+  // Save FPR (Reg(1) still holds ptrGlobalContext)
   if (not llvmcpu.hasOptions(Options::OPT_DISABLE_FPR)) {
-    append(
-        epilogue,
-        LoadReg(Reg(1), Offset(offsetof(Context, hostState.ptrGlobalContext)))
-            .genReloc(llvmcpu));
     auto FXSAVEInst = Fxsave(Reg(1), offsetof(GlobalContext, fprState));
     if (not llvmcpu.hasOptions(Options::OPT_DISABLE_OPTIONAL_FPR)) {
-      append(epilogue,
-             LoadReg(Reg(0), Offset(offsetof(Context, hostState.executeFlags)))
-                 .genReloc(llvmcpu));
+      append(epilogue, LoadReg(Reg(0), Offset(offsetof(Context, executeFlags)))
+                           .genReloc(llvmcpu));
       epilogue.push_back(Test(Reg(0), ExecBlockFlags::needFPU));
       epilogue.push_back(Je(FXSAVEInst->getSize(llvmcpu)));
     }
@@ -304,11 +335,12 @@ RelocatableInst::UniquePtrVec getExecBlockEpilogue(const LLVMCPU &llvmcpu) {
 RelocatableInst::UniquePtrVec getTerminator(const LLVMCPU &llvmcpu,
                                             rword address) {
   RelocatableInst::UniquePtrVec terminator;
+  constexpr Offset reg0SavedOffset = Offset::savedTemporaryRegister(Reg(0));
 
-  append(terminator, SaveReg(Reg(0), Offset(Reg(0))).genReloc(llvmcpu));
+  append(terminator, SaveReg(Reg(0), reg0SavedOffset).genReloc(llvmcpu));
   terminator.push_back(LoadImm::unique(Reg(0), address));
-  append(terminator, SaveReg(Reg(0), Offset(Reg(REG_PC))).genReloc(llvmcpu));
-  append(terminator, LoadReg(Reg(0), Offset(Reg(0))).genReloc(llvmcpu));
+  append(terminator, SaveReg(Reg(0), Offset::savedPC()).genReloc(llvmcpu));
+  append(terminator, LoadReg(Reg(0), reg0SavedOffset).genReloc(llvmcpu));
 
   return terminator;
 }

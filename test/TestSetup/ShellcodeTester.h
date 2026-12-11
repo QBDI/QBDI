@@ -52,7 +52,7 @@ struct FullContext {
   }
 
   void fixPtr() {
-    ctx.hostState.ptrGlobalContext = reinterpret_cast<QBDI::rword>(&globalCtx);
+    ctx.ptrGlobalContext = reinterpret_cast<QBDI::rword>(&globalCtx);
   }
 };
 

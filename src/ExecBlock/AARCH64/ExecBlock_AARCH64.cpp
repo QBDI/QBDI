@@ -49,16 +49,14 @@ void ExecBlock::selectSeq(uint16_t seqID, GlobalContext *globalCtx) {
   QBDI_REQUIRE(seqID < seqRegistry.size());
   currentSeq = seqID;
   currentInst = seqRegistry[currentSeq].startInstID;
-  context->hostState.currentSROffset =
-      seqRegistry[currentSeq].sr.scratchRegisterOffset;
+  context->currentSROffset = seqRegistry[currentSeq].sr.scratchRegisterOffset;
   // Note: selector is currently not an authenticated pointer
-  context->hostState.selector =
-      reinterpret_cast<rword>(codeBlock.base()) +
-      static_cast<rword>(instRegistry[currentInst].offset);
-  context->hostState.executeFlags = seqRegistry[currentSeq].executeFlags;
+  context->selector = reinterpret_cast<rword>(codeBlock.base()) +
+                      static_cast<rword>(instRegistry[currentInst].offset);
+  context->executeFlags = seqRegistry[currentSeq].executeFlags;
 
   static_assert(sizeof(globalCtx) == sizeof(rword));
-  context->hostState.ptrGlobalContext = reinterpret_cast<rword>(globalCtx);
+  context->ptrGlobalContext = reinterpret_cast<rword>(globalCtx);
 }
 
 void ExecBlock::run() {
@@ -78,25 +76,31 @@ void ExecBlock::run() {
     }
   }
 
+  GlobalContext *globalCtx =
+      reinterpret_cast<GlobalContext *>(context->ptrGlobalContext);
+
+  context->savedPC = globalCtx->gprState.pc;
+
   // Set BaseValue in ScratchRegister
-  context->hostState.scratchRegisterValue =
-      QBDI_GPR_GET(&context->gprState, context->hostState.currentSROffset);
-  QBDI_GPR_SET(&context->gprState, context->hostState.currentSROffset,
+  context->scratchRegisterValue =
+      QBDI_GPR_GET(&globalCtx->gprState, context->currentSROffset);
+  QBDI_GPR_SET(&globalCtx->gprState, context->currentSROffset,
                getDataBlockBase());
 
   // Restore errno and Execute
   // Note: codeBlock.base() is currently not an authenticated pointer
   if (not llvmCPUs.hasOptions(Options::OPT_DISABLE_ERRNO_BACKUP)) {
     errno = vminstance->getErrno();
-    qbdi_runCodeBlock(codeBlock.base(), context->hostState.executeFlags);
+    qbdi_runCodeBlock(codeBlock.base(), context->executeFlags);
     vminstance->setErrno(errno);
   } else {
-    qbdi_runCodeBlock(codeBlock.base(), context->hostState.executeFlags);
+    qbdi_runCodeBlock(codeBlock.base(), context->executeFlags);
   }
 
   // Restore
-  QBDI_GPR_SET(&context->gprState, context->hostState.currentSROffset,
-               context->hostState.scratchRegisterValue);
+  QBDI_GPR_SET(&globalCtx->gprState, context->currentSROffset,
+               context->scratchRegisterValue);
+  globalCtx->gprState.pc = context->savedPC;
 }
 
 bool ExecBlock::writePatch(std::vector<Patch>::const_iterator seqCurrent,

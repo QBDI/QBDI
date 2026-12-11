@@ -170,7 +170,9 @@ class WriteOperand : public AutoClone<PatchGenerator, WriteOperand> {
   Operand op;
   Offset offset;
   Shadow shadow;
-  enum { OffsetType, ShadowType } type;
+  GlobalOffset globalOffset;
+  Temp addrTemp;
+  enum { OffsetType, ShadowType, GlobalOffsetType } type;
 
 public:
   /*! Obtain the value of the operand op and copy it's value to the Datablock
@@ -182,7 +184,8 @@ public:
    *                    will be written.
    */
   WriteOperand(Operand op, Offset offset)
-      : op(op), offset(offset), shadow(0), type(OffsetType) {}
+      : op(op), offset(offset), shadow(0), globalOffset(0), addrTemp(0),
+        type(OffsetType) {}
 
   /*! Obtain the value of the operand op and copy it's value to a shadow.
    *
@@ -191,7 +194,22 @@ public:
    * @param[in] shadow  The shadow where the operand value will be written.
    */
   WriteOperand(Operand op, Shadow shadow)
-      : op(op), offset(0), shadow(shadow), type(ShadowType) {}
+      : op(op), offset(0), shadow(shadow), globalOffset(0), addrTemp(0),
+        type(ShadowType) {}
+
+  /*! Obtain the value of the operand op and copy it's value to the
+   * GlobalContext, addressed through a temporary holding its address.
+   *
+   * @param[in] op           The operand index (relative to the instruction
+   *                         LLVM MCInst representation) to be copied.
+   * @param[in] globalOffset The offset in the GlobalContext where the
+   *                         operand will be written.
+   * @param[in] addrTemp     A temporary holding the address of the
+   *                         GlobalContext.
+   */
+  WriteOperand(Operand op, GlobalOffset globalOffset, Temp addrTemp)
+      : op(op), offset(0), shadow(0), globalOffset(globalOffset),
+        addrTemp(addrTemp), type(GlobalOffsetType) {}
 
   /*!
    * Output:
@@ -201,7 +219,7 @@ public:
   generate(const Patch &patch, TempManager &temp_manager) const override;
 
   inline bool modifyPC() const override {
-    return type == OffsetType and offset == Offset(Reg(REG_PC));
+    return type == OffsetType and (offset == Offset::savedPC());
   }
 };
 
@@ -220,6 +238,24 @@ public:
   /*! Output:
    *
    * MOV REG64 temp, IMM64 cst
+   */
+  std::vector<std::unique_ptr<RelocatableInst>>
+  generate(const Patch &patch, TempManager &temp_manager) const override;
+};
+
+class GetGlobalContext : public AutoClone<PatchGenerator, GetGlobalContext> {
+  Temp temp;
+
+public:
+  /*! Copy the address of the GlobalContext in a temporary.
+   *
+   * @param[in] temp   A temporary where the address will be copied.
+   */
+  GetGlobalContext(Temp temp) : temp(temp) {}
+
+  /*! Output:
+   *
+   * LDR REG64 temp, MEM64 Context.ptrGlobalContext
    */
   std::vector<std::unique_ptr<RelocatableInst>>
   generate(const Patch &patch, TempManager &temp_manager) const override;
@@ -244,10 +280,12 @@ public:
 class ReadTemp : public AutoClone<PatchGenerator, ReadTemp> {
 
   Temp temp;
-  enum { OffsetType, ShadowType } type;
+  enum { OffsetType, ShadowType, GlobalOffsetType } type;
 
   Offset offset;
   Shadow shadow;
+  GlobalOffset globalOffset;
+  Temp addrTemp;
 
 public:
   /*! Read a temporary value in the data block at the specified offset.
@@ -257,7 +295,8 @@ public:
    *                      will be read.
    */
   ReadTemp(Temp temp, Offset offset)
-      : temp(temp), type(OffsetType), offset(offset), shadow(0) {}
+      : temp(temp), type(OffsetType), offset(offset), shadow(0),
+        globalOffset(0), addrTemp(0) {}
 
   /*! Read a temporary value from the last shadow with the same tag for this
    * instruction.
@@ -267,7 +306,21 @@ public:
    *                      will be read.
    */
   ReadTemp(Temp temp, Shadow shadow)
-      : temp(temp), type(ShadowType), offset(0), shadow(shadow) {}
+      : temp(temp), type(ShadowType), offset(0), shadow(shadow),
+        globalOffset(0), addrTemp(0) {}
+
+  /*! Read a temporary value from the GlobalContext at the specified offset,
+   * addressed through a temporary holding its address.
+   *
+   * @param[in] temp         A temporary to store the value.
+   * @param[in] globalOffset The offset in the GlobalContext where the
+   *                         temporary will be read.
+   * @param[in] addrTemp     A temporary holding the address of the
+   *                         GlobalContext.
+   */
+  ReadTemp(Temp temp, GlobalOffset globalOffset, Temp addrTemp)
+      : temp(temp), type(GlobalOffsetType), offset(0), shadow(0),
+        globalOffset(globalOffset), addrTemp(addrTemp) {}
 
   /*! Output:
    *
@@ -283,7 +336,9 @@ class WriteTemp : public AutoClone<PatchGenerator, WriteTemp> {
   Offset offset;
   Shadow shadow;
   Operand operand;
-  enum { OffsetType, ShadowType, OperandType } type;
+  GlobalOffset globalOffset;
+  Temp addrTemp;
+  enum { OffsetType, ShadowType, OperandType, GlobalOffsetType } type;
 
 public:
   /*! Write a temporary value in the data block at the specified offset. This
@@ -296,7 +351,8 @@ public:
    *                    will be written.
    */
   WriteTemp(Temp temp, Offset offset)
-      : temp(temp), offset(offset), shadow(0), operand(0), type(OffsetType) {}
+      : temp(temp), offset(offset), shadow(0), operand(0), globalOffset(0),
+        addrTemp(0), type(OffsetType) {}
 
   /*! Write a temporary value in a shadow in the data block.
    *
@@ -305,7 +361,8 @@ public:
    * @param[in] shadow    The shadow use to store the value.
    */
   WriteTemp(Temp temp, Shadow shadow)
-      : temp(temp), offset(0), shadow(shadow), operand(0), type(ShadowType) {}
+      : temp(temp), offset(0), shadow(shadow), operand(0), globalOffset(0),
+        addrTemp(0), type(ShadowType) {}
 
   /*! Write a temporary value another register (based on a operand)
    *
@@ -314,7 +371,23 @@ public:
    * @param[in] operand   The shadow use to store the value.
    */
   WriteTemp(Temp temp, Operand operand)
-      : temp(temp), offset(0), shadow(0), operand(operand), type(OperandType) {}
+      : temp(temp), offset(0), shadow(0), operand(operand), globalOffset(0),
+        addrTemp(0), type(OperandType) {}
+
+  /*! Write a temporary value in the GlobalContext at the specified offset,
+   * addressed through a temporary holding its address.
+   *
+   * @param[in] temp         A temporary which will be written.
+   *                         The value of the temporary is unchanged.
+   * @param[in] globalOffset The offset in the GlobalContext where the
+   *                         temporary will be written.
+   * @param[in] addrTemp     A temporary holding the address of the
+   *                         GlobalContext.
+   */
+  WriteTemp(Temp temp, GlobalOffset globalOffset, Temp addrTemp)
+      : temp(temp), offset(0), shadow(0), operand(0),
+        globalOffset(globalOffset), addrTemp(addrTemp), type(GlobalOffsetType) {
+  }
 
   /*! Output:
    *
@@ -324,7 +397,7 @@ public:
   generate(const Patch &patch, TempManager &temp_manager) const override;
 
   inline bool modifyPC() const override {
-    return offset == Offset(Reg(REG_PC));
+    return type == OffsetType and offset == Offset::savedPC();
   }
 };
 
@@ -393,9 +466,7 @@ public:
   std::vector<std::unique_ptr<RelocatableInst>>
   genReloc(const LLVMCPU &llvmcpu) const override;
 
-  inline bool modifyPC() const override {
-    return offset == Offset(Reg(REG_PC));
-  }
+  inline bool modifyPC() const override { return offset == Offset::savedPC(); }
 };
 
 class CopyReg : public AutoClone<PatchGenerator, CopyReg> {

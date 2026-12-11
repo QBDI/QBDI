@@ -40,17 +40,17 @@ PatchGenerator::UniquePtrVec getCallbackGenerator(InstCallback cbk,
   // Write callback address in host state
   callbackGenerator.push_back(
       GetConstant::unique(Temp(0), Constant((rword)cbk)));
-  callbackGenerator.push_back(WriteTemp::unique(
-      Temp(0), Offset(offsetof(Context, hostState.callback))));
+  callbackGenerator.push_back(
+      WriteTemp::unique(Temp(0), Offset(offsetof(Context, callback))));
   // Write callback data pointer in host state
   callbackGenerator.push_back(
       GetConstant::unique(Temp(0), Constant((rword)data)));
   callbackGenerator.push_back(
-      WriteTemp::unique(Temp(0), Offset(offsetof(Context, hostState.data))));
+      WriteTemp::unique(Temp(0), Offset(offsetof(Context, data))));
   // Write internal instruction id of a callback
   callbackGenerator.push_back(GetInstId::unique(Temp(0)));
   callbackGenerator.push_back(
-      WriteTemp::unique(Temp(0), Offset(offsetof(Context, hostState.origin))));
+      WriteTemp::unique(Temp(0), Offset(offsetof(Context, origin))));
 
   return callbackGenerator;
 }

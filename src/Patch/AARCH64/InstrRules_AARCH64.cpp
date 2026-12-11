@@ -46,13 +46,13 @@ RelocatableInst::UniquePtrVec getBreakToHost(Reg temp, const Patch &patch,
 
   // compute address after JmpEpilogue
   breakToHost.push_back(Adr(temp, patchSize));
-  // set address in hostState.selector
-  append(breakToHost,
-         SaveReg(temp, Offset(offsetof(Context, hostState.selector)))
-             .genReloc(*patch.llvmcpu));
+  // set address in selector
+  append(breakToHost, SaveReg(temp, Offset(offsetof(Context, selector)))
+                          .genReloc(*patch.llvmcpu));
   if (restore) {
     // Restore the temporary register
-    append(breakToHost, LoadReg(temp, Offset(temp)).genReloc(*patch.llvmcpu));
+    append(breakToHost, LoadReg(temp, Offset::savedTemporaryRegister(temp))
+                            .genReloc(*patch.llvmcpu));
   }
 
   append(breakToHost, JmpEpilogue().genReloc(*patch.llvmcpu));

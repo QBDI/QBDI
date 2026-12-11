@@ -18,18 +18,24 @@
 #ifndef CONTEXT_AARCH64_H
 #define CONTEXT_AARCH64_H
 
+#include <stddef.h>
+
 #include "QBDI/State.h"
 
 namespace QBDI {
 
-/*! AArch64 Host context.
+constexpr rword numTemporaryRegisterContext =
+    offsetof(GPRState, x29) / sizeof(rword);
+static_assert(numTemporaryRegisterContext == AVAILABLE_GPR + 1);
+
+/*! AArch64 Execution context.
  */
-struct QBDI_ALIGNED(8) HostState {
+struct QBDI_ALIGNED(8) Context {
   // backup of the scratch Register
   rword scratchRegisterValue;
   rword currentSROffset;
   // prologue epilogue backup
-  rword sp;
+  rword hostSp;
   // jump at the end of prologue
   rword selector;
   // parameter for InstCallback
@@ -44,18 +50,13 @@ struct QBDI_ALIGNED(8) HostState {
   // unused
   rword executeFlags;
   rword ptrGlobalContext;
-};
-
-/*! AArch64 Execution context.
- */
-struct QBDI_ALIGNED(8) Context {
-  // hostState needs to be first for relative addressing range reasons
-  HostState hostState;
-  GPRState gprState;
+  rword savedTemporaryRegister[numTemporaryRegisterContext];
+  rword savedPC;
 };
 
 struct GlobalContext {
-  FPRState fprState;
+  FPRState fprState{};
+  GPRState gprState{};
 };
 
 } // namespace QBDI

@@ -35,43 +35,44 @@ ComparedExecutor_Thumb::compileWithContextSwitch(const char *source) {
 #if QBDI_NUM_FPR == 32
               << "vldmia	r0, {d16-d31}\n"
 #endif
-              << "ldr.w r0, [r1, #" << offsetof(FullContext, ctx.gprState.cpsr)
-              << "]\n"
+              << "ldr.w r0, [r1, #"
+              << offsetof(FullContext, globalCtx.gprState.cpsr) << "]\n"
               << "msr APSR_nzcvqg, r0\n"
               // backup SP
-              << "str.w sp, [r1, #" << offsetof(FullContext, ctx.hostState.sp)
+              << "str.w sp, [r1, #" << offsetof(FullContext, ctx.hostSp)
               << "]\n"
               // set SP LR
-              << "add.w r0, r1, #" << offsetof(FullContext, ctx.gprState.sp)
-              << "\n"
+              << "add.w r0, r1, #"
+              << offsetof(FullContext, globalCtx.gprState.sp) << "\n"
               << "ldm.w r0, {r2,lr}\n"
               << "mov.w	sp, r2\n"
               // set backup
               << "push.w {r0-r1}\n"
               // set r0-r12 SP LR
-              << "add.w r0, r1, #" << offsetof(FullContext, ctx.gprState.r0)
-              << "\n"
+              << "add.w r0, r1, #"
+              << offsetof(FullContext, globalCtx.gprState.r0) << "\n"
               << "ldm r0, {r0-r12}\n"
               //<< "bkpt #0\n"
               << ".align 2\n"
               << source << "str.w r0, [sp]\n"
               << "ldr.w r0, [sp, #4]\n"
               // backup r1-r12 SP LR
-              << "add.w r0, r0, #" << offsetof(FullContext, ctx.gprState.r1)
-              << "\n"
+              << "add.w r0, r0, #"
+              << offsetof(FullContext, globalCtx.gprState.r1) << "\n"
               << "stm r0!, {r1-r12}\n"
               << "mov r2, sp\n"
               << "stm r0, {r2,lr}\n"
               << "pop.w {r0-r1}\n"
               // backup r0
-              << "str.w r0, [r1, #" << offsetof(FullContext, ctx.gprState.r0)
+              << "str.w r0, [r1, #"
+              << offsetof(FullContext, globalCtx.gprState.r0)
               << "]\n"
               // restore sp
-              << "ldr.w sp, [r1, #" << offsetof(FullContext, ctx.hostState.sp)
+              << "ldr.w sp, [r1, #" << offsetof(FullContext, ctx.hostSp)
               << "]\n"
               << "mrs r0, APSR\n"
-              << "str.w r0, [r1, #" << offsetof(FullContext, ctx.gprState.cpsr)
-              << "]\n"
+              << "str.w r0, [r1, #"
+              << offsetof(FullContext, globalCtx.gprState.cpsr) << "]\n"
               << "add.w r0, r1, #"
               << offsetof(FullContext, globalCtx.fprState.vreg.d[0]) << "\n"
               << "vstmia  r0!, {d0-d15}\n"
@@ -90,7 +91,7 @@ FullContext ComparedExecutor_Thumb::jitExec(llvm::ArrayRef<uint8_t> code,
                                             FullContext &inputState,
                                             llvm::sys::MemoryBlock &stack) {
   FullContext outputState;
-  FullContext outerState;
+  QBDI::GlobalContext outerState;
   llvm::sys::MemoryBlock ctxBlock;
   llvm::sys::MemoryBlock outerStack;
   std::error_code ec;
@@ -100,23 +101,22 @@ FullContext ComparedExecutor_Thumb::jitExec(llvm::ArrayRef<uint8_t> code,
       4096, nullptr, PF::MF_READ | PF::MF_WRITE, ec);
   outerStack = llvm::sys::Memory::allocateMappedMemory(
       4096, nullptr, PF::MF_READ | PF::MF_WRITE, ec);
-  outerState.clear();
 
   // Put the inputstate on execState
   FullContext *execState = reinterpret_cast<FullContext *>(ctxBlock.base());
   *execState = inputState;
   // Put the stack in execState
-  execState->ctx.gprState.sp =
+  execState->globalCtx.gprState.sp =
       (QBDI::rword)stack.base() + stack.allocatedSize();
 
   // Prepare the outerState to fake the realExec() action
-  outerState.ctx.gprState.sp =
+  outerState.gprState.sp =
       (QBDI::rword)outerStack.base() + outerStack.allocatedSize();
-  outerState.ctx.gprState.lr = (QBDI::rword)0;
-  outerState.ctx.gprState.r1 = (QBDI::rword)ctxBlock.base();
+  outerState.gprState.lr = (QBDI::rword)0;
+  outerState.gprState.r1 = (QBDI::rword)ctxBlock.base();
 
-  vm.setGPRState(&outerState.ctx.gprState);
-  vm.setFPRState(&outerState.globalCtx.fprState);
+  vm.setGPRState(&outerState.gprState);
+  vm.setFPRState(&outerState.fprState);
   vm.addInstrumentedRange((QBDI::rword)code.data(),
                           (QBDI::rword)code.data() + code.size());
   vm.run(((QBDI::rword)code.data()) | 1, 0);
@@ -147,7 +147,7 @@ FullContext ComparedExecutor_Thumb::realExec(llvm::ArrayRef<uint8_t> code,
   FullContext *execState = reinterpret_cast<FullContext *>(ctxBlock.base());
   *execState = inputState;
   // Put the stack in execState
-  execState->ctx.gprState.sp =
+  execState->globalCtx.gprState.sp =
       (QBDI::rword)stack.base() + stack.allocatedSize();
 
   // Execute
@@ -176,20 +176,20 @@ FullContext ComparedExecutor_Thumb::realExec(llvm::ArrayRef<uint8_t> code,
 
 void ComparedExecutor_Thumb::initContext(FullContext &ctx) {
   ctx.clear();
-  ctx.ctx.gprState.r0 = get_random();
-  ctx.ctx.gprState.r1 = get_random();
-  ctx.ctx.gprState.r2 = get_random();
-  ctx.ctx.gprState.r3 = get_random();
-  ctx.ctx.gprState.r4 = get_random();
-  ctx.ctx.gprState.r5 = get_random();
-  ctx.ctx.gprState.r6 = get_random();
-  ctx.ctx.gprState.r7 = get_random();
-  ctx.ctx.gprState.r8 = get_random();
-  ctx.ctx.gprState.r9 = get_random();
-  ctx.ctx.gprState.r10 = get_random();
-  ctx.ctx.gprState.r11 = get_random();
-  ctx.ctx.gprState.r12 = get_random();
-  ctx.ctx.gprState.lr = get_random();
+  ctx.globalCtx.gprState.r0 = get_random();
+  ctx.globalCtx.gprState.r1 = get_random();
+  ctx.globalCtx.gprState.r2 = get_random();
+  ctx.globalCtx.gprState.r3 = get_random();
+  ctx.globalCtx.gprState.r4 = get_random();
+  ctx.globalCtx.gprState.r5 = get_random();
+  ctx.globalCtx.gprState.r6 = get_random();
+  ctx.globalCtx.gprState.r7 = get_random();
+  ctx.globalCtx.gprState.r8 = get_random();
+  ctx.globalCtx.gprState.r9 = get_random();
+  ctx.globalCtx.gprState.r10 = get_random();
+  ctx.globalCtx.gprState.r11 = get_random();
+  ctx.globalCtx.gprState.r12 = get_random();
+  ctx.globalCtx.gprState.lr = get_random();
 }
 
 const char *tGPRSave_s =

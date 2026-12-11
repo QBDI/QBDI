@@ -44,9 +44,10 @@ RelocatableInst::UniquePtrVec getBreakToHost(Reg temp, const Patch &patch,
   unsigned int patchSize = RelativeAddress(temp, 0xff).getSize(*patch.llvmcpu);
 
   RelocatableInst::UniquePtrVec tmpVec;
-  append(tmpVec, SaveReg(temp, Offset(offsetof(Context, hostState.selector)))
+  append(tmpVec, SaveReg(temp, Offset(offsetof(Context, selector)))
                      .genReloc(*patch.llvmcpu));
-  append(tmpVec, LoadReg(temp, Offset(temp)).genReloc(*patch.llvmcpu));
+  append(tmpVec, LoadReg(temp, Offset::savedTemporaryRegister(temp))
+                     .genReloc(*patch.llvmcpu));
   append(tmpVec, JmpEpilogue().genReloc(*patch.llvmcpu));
 
   patchSize += getUniquePtrVecSize(tmpVec, *patch.llvmcpu);
@@ -59,7 +60,7 @@ RelocatableInst::UniquePtrVec getBreakToHost(Reg temp, const Patch &patch,
   // set temp to the address after JmpEpilogue
   breakToHost.push_back(RelativeAddress::unique(temp, patchSize));
 
-  // set address in hostState.selector
+  // set address in selector
   // Restore the temporary register
   // JumpEpilogue
   append(breakToHost, std::move(tmpVec));

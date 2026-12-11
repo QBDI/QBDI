@@ -275,7 +275,7 @@ WritePC::generate(const Patch &patch, TempManager &temp_manager) const {
   }
 
   append(relocInstList,
-         WriteTemp(temp, Offset(Reg(REG_PC))).generate(patch, temp_manager));
+         WriteTemp(temp, Offset::savedPC()).generate(patch, temp_manager));
 
   return relocInstList;
 }
@@ -411,15 +411,13 @@ SetExchange::generate(const Patch &patch, TempManager &temp_manager) const {
              (unsigned)llvm::ARM::PredBlockMask::TT),
         LoadImmCC::unique(destReg, Constant(1),
                           patch.metadata.archMetadata.cond),
-        StoreDataBlockCC::unique(destReg,
-                                 Offset(offsetof(Context, hostState.exchange)),
+        StoreDataBlockCC::unique(destReg, Offset(offsetof(Context, exchange)),
                                  patch.metadata.archMetadata.cond));
   } else {
     return conv_unique<RelocatableInst>(
         LoadImmCC::unique(destReg, Constant(1),
                           patch.metadata.archMetadata.cond),
-        StoreDataBlockCC::unique(destReg,
-                                 Offset(offsetof(Context, hostState.exchange)),
+        StoreDataBlockCC::unique(destReg, Offset(offsetof(Context, exchange)),
                                  patch.metadata.archMetadata.cond));
   }
 }
@@ -669,6 +667,24 @@ WriteTempCC::generate(const Patch &patch, TempManager &temp_manager) const {
 
   CPUMode cpumode = patch.llvmcpu->getCPUMode();
 
+  if (type == GlobalOffsetType) {
+    if (patch.metadata.archMetadata.cond != llvm::ARMCC::AL and
+        cpumode == CPUMode::Thumb) {
+      return conv_unique<RelocatableInst>(
+          T2it(cpumode, patch.metadata.archMetadata.cond,
+               (unsigned)llvm::ARM::PredBlockMask::T),
+          StoreGlobalOffsetCC::unique(temp_manager.getRegForTemp(temp),
+                                      temp_manager.getRegForTemp(addrTemp),
+                                      globalOffset,
+                                      patch.metadata.archMetadata.cond));
+    } else {
+      return conv_unique<RelocatableInst>(StoreGlobalOffsetCC::unique(
+          temp_manager.getRegForTemp(temp),
+          temp_manager.getRegForTemp(addrTemp), globalOffset,
+          patch.metadata.archMetadata.cond));
+    }
+  }
+
   if (patch.metadata.archMetadata.cond != llvm::ARMCC::AL and
       cpumode == CPUMode::Thumb) {
     return conv_unique<RelocatableInst>(
@@ -708,6 +724,13 @@ WriteOperandCC::generate(const Patch &patch, TempManager &temp_manager) const {
                (unsigned)llvm::ARM::PredBlockMask::T),
           StoreDataBlockCC::unique(reg, offset,
                                    patch.metadata.archMetadata.cond));
+    } else if (type == GlobalOffsetType) {
+      return conv_unique<RelocatableInst>(
+          T2it(cpumode, patch.metadata.archMetadata.cond,
+               (unsigned)llvm::ARM::PredBlockMask::T),
+          StoreGlobalOffsetCC::unique(reg, temp_manager.getRegForTemp(addrTemp),
+                                      globalOffset,
+                                      patch.metadata.archMetadata.cond));
     } else {
       return conv_unique<RelocatableInst>(
           T2it(cpumode, patch.metadata.archMetadata.cond,
@@ -719,6 +742,10 @@ WriteOperandCC::generate(const Patch &patch, TempManager &temp_manager) const {
     if (type == OffsetType) {
       return conv_unique<RelocatableInst>(StoreDataBlockCC::unique(
           reg, offset, patch.metadata.archMetadata.cond));
+    } else if (type == GlobalOffsetType) {
+      return conv_unique<RelocatableInst>(StoreGlobalOffsetCC::unique(
+          reg, temp_manager.getRegForTemp(addrTemp), globalOffset,
+          patch.metadata.archMetadata.cond));
     } else {
       return conv_unique<RelocatableInst>(StoreShadowCC::unique(
           reg, shadow, true, patch.metadata.archMetadata.cond));
@@ -878,7 +905,8 @@ LDMPatchGen::generate(const Patch &patch, TempManager &temp_manager) const {
         // if needed, replace the value of the tempRegister in the Datablock
         if (tempIsNeeded) {
           res.push_back(StoreDataBlockCC::unique(
-              tempReg, Offset(tempReg), patch.metadata.archMetadata.cond));
+              tempReg, Offset::savedTemporaryRegister(tempReg),
+              patch.metadata.archMetadata.cond));
         }
       }
 
@@ -906,7 +934,8 @@ LDMPatchGen::generate(const Patch &patch, TempManager &temp_manager) const {
         // if needed, replace the value of the tempRegister in the Datablock
         if (tempIsNeeded) {
           res.push_back(StoreDataBlockCC::unique(
-              tempReg, Offset(tempReg), patch.metadata.archMetadata.cond));
+              tempReg, Offset::savedTemporaryRegister(tempReg),
+              patch.metadata.archMetadata.cond));
         }
       }
 
@@ -937,7 +966,8 @@ LDMPatchGen::generate(const Patch &patch, TempManager &temp_manager) const {
         // if needed, replace the value of the tempRegister in the Datablock
         if (tempIsNeeded) {
           res.push_back(StoreDataBlockCC::unique(
-              tempReg, Offset(tempReg), patch.metadata.archMetadata.cond));
+              tempReg, Offset::savedTemporaryRegister(tempReg),
+              patch.metadata.archMetadata.cond));
         }
       }
       return res;
@@ -974,7 +1004,8 @@ LDMPatchGen::generate(const Patch &patch, TempManager &temp_manager) const {
         // if needed, replace the value of the tempRegister in the Datablock
         if (tempIsNeeded) {
           res.push_back(StoreDataBlockCC::unique(
-              tempReg, Offset(tempReg), patch.metadata.archMetadata.cond));
+              tempReg, Offset::savedTemporaryRegister(tempReg),
+              patch.metadata.archMetadata.cond));
         }
       }
       return res;
@@ -995,7 +1026,8 @@ LDMPatchGen::generate(const Patch &patch, TempManager &temp_manager) const {
         // if needed, replace the value of the tempRegister in the Datablock
         if (tempIsNeeded) {
           res.push_back(StoreDataBlockCC::unique(
-              tempReg, Offset(tempReg), patch.metadata.archMetadata.cond));
+              tempReg, Offset::savedTemporaryRegister(tempReg),
+              patch.metadata.archMetadata.cond));
         }
       }
 
@@ -1049,7 +1081,8 @@ LDMPatchGen::generate(const Patch &patch, TempManager &temp_manager) const {
         // if needed, replace the value of the tempRegister in the Datablock
         if (tempIsNeeded) {
           res.push_back(StoreDataBlockCC::unique(
-              tempReg, Offset(tempReg), patch.metadata.archMetadata.cond));
+              tempReg, Offset::savedTemporaryRegister(tempReg),
+              patch.metadata.archMetadata.cond));
         }
       }
       return res;
@@ -1142,8 +1175,9 @@ STMPatchGen::generate(const Patch &patch, TempManager &temp_manager) const {
 
   // if needed, load the value of the tempRegister from the Datablock
   if (tempIsNeeded) {
-    res.push_back(LoadDataBlockCC::unique(tempReg, Offset(tempReg),
-                                          patch.metadata.archMetadata.cond));
+    res.push_back(LoadDataBlockCC::unique(
+        tempReg, Offset::savedTemporaryRegister(tempReg),
+        patch.metadata.archMetadata.cond));
   }
 
   // apply the instruction (the value of PC will be fixed after)
@@ -1597,10 +1631,23 @@ CondExclusifLoad::generate(const Patch &patch,
 
   RelocatableInst::UniquePtrVec blob;
   blob.push_back(Mrs(cpumode, cpyFlags));
-  blob.push_back(LoadDataBlock::unique(
-      tmpReg, offsetof(Context, gprState.localMonitor.enable)));
-  blob.push_back(LoadDataBlock::unique(
-      addrReg, offsetof(Context, gprState.localMonitor.addr)));
+  append(blob, LoadReg(addrReg, Offset(offsetof(Context, ptrGlobalContext)))
+                   .genReloc(*patch.llvmcpu));
+  if (cpumode == CPUMode::ARM) {
+    blob.push_back(NoReloc::unique(
+        ldri12(tmpReg, addrReg,
+               offsetof(GlobalContext, gprState.localMonitor.enable))));
+    blob.push_back(NoReloc::unique(
+        ldri12(addrReg, addrReg,
+               offsetof(GlobalContext, gprState.localMonitor.addr))));
+  } else {
+    blob.push_back(NoReloc::unique(
+        t2ldri12(tmpReg, addrReg,
+                 offsetof(GlobalContext, gprState.localMonitor.enable))));
+    blob.push_back(NoReloc::unique(
+        t2ldri12(addrReg, addrReg,
+                 offsetof(GlobalContext, gprState.localMonitor.addr))));
+  }
   append(blob, std::move(caseChain));
   blob.push_back(Msr(cpumode, cpyFlags));
 
@@ -1816,7 +1863,8 @@ static void gent2LDMsubPatch(RelocatableInst::UniquePtrVec &vec,
       QBDI_REQUIRE_ABORT(
           destReg == tempReg,
           "The loaded register is expected to be the TempRegister {}", patch);
-      vec.push_back(StoreDataBlock::unique(tempReg, Offset(tempReg)));
+      vec.push_back(StoreDataBlock::unique(
+          tempReg, Offset::savedTemporaryRegister(tempReg)));
     } else {
       QBDI_REQUIRE_ABORT(
           destReg != tempReg,
@@ -1873,7 +1921,8 @@ static void gent2LDMsubPatch(RelocatableInst::UniquePtrVec &vec,
     if (pendingTmp) {
       QBDI_REQUIRE_ABORT(foundTmpReg,
                          "TempReg not found in the register list {}", patch);
-      vec.push_back(StoreDataBlock::unique(tempReg, Offset(tempReg)));
+      vec.push_back(StoreDataBlock::unique(
+          tempReg, Offset::savedTemporaryRegister(tempReg)));
     }
   }
 }
@@ -2111,7 +2160,7 @@ T2LDMPatchGen::generate(const Patch &patch, TempManager &temp_manager) const {
       // reach. We also need to have a fine control of the number of instruction
       // for the current ITblock
       relocInstListPre.push_back(
-          StoreDataBlockCC::unique(tempReg, Offset(Reg(REG_PC)), invCond));
+          StoreDataBlockCC::unique(tempReg, Offset::savedPC(), invCond));
       relocInstListPre.push_back(BranchCC(cpumode, patchSize, invCond,
                                           /* withinITBlock */ true,
                                           /* addBranchLen */ true));
@@ -2247,8 +2296,9 @@ T2STMPatchGen::generate(const Patch &patch, TempManager &temp_manager) const {
   }
 
   // load the value of the tempRegister from the Datablock
-  relocInstList.push_back(LoadDataBlockCC::unique(
-      tempReg, Offset(tempReg), patch.metadata.archMetadata.cond));
+  relocInstList.push_back(
+      LoadDataBlockCC::unique(tempReg, Offset::savedTemporaryRegister(tempReg),
+                              patch.metadata.archMetadata.cond));
 
   // apply the instruction (the value of the scratch register will be fixed
   // after) appling the same instruction allow us to have the same behaviour if

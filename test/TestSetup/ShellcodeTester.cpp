@@ -56,8 +56,8 @@ void ShellcodeTester::comparedExec(const char *source, FullContext &inputCtx,
 
   for (uint32_t i = 0; i < QBDI::AVAILABLE_GPR; i++) {
     INFO("The offset is " << i);
-    CHECK(QBDI_GPR_GET(&realCtx.ctx.gprState, i) ==
-          QBDI_GPR_GET(&jitCtx.ctx.gprState, i));
+    CHECK(QBDI_GPR_GET(&realCtx.globalCtx.gprState, i) ==
+          QBDI_GPR_GET(&jitCtx.globalCtx.gprState, i));
   }
 
 #if defined(QBDI_ARCH_AARCH64)

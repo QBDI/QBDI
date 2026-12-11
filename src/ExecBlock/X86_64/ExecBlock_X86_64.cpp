@@ -49,13 +49,12 @@ void ExecBlock::selectSeq(uint16_t seqID, GlobalContext *globalCtx) {
   QBDI_REQUIRE(seqID < seqRegistry.size());
   currentSeq = seqID;
   currentInst = seqRegistry[currentSeq].startInstID;
-  context->hostState.selector =
-      reinterpret_cast<rword>(codeBlock.base()) +
-      static_cast<rword>(instRegistry[currentInst].offset);
-  context->hostState.executeFlags = seqRegistry[currentSeq].executeFlags;
+  context->selector = reinterpret_cast<rword>(codeBlock.base()) +
+                      static_cast<rword>(instRegistry[currentInst].offset);
+  context->executeFlags = seqRegistry[currentSeq].executeFlags;
 
   static_assert(sizeof(globalCtx) == sizeof(rword));
-  context->hostState.ptrGlobalContext = reinterpret_cast<rword>(globalCtx);
+  context->ptrGlobalContext = reinterpret_cast<rword>(globalCtx);
 }
 
 void ExecBlock::run() {
@@ -74,13 +73,25 @@ void ExecBlock::run() {
       makeRX();
     }
   }
+  GlobalContext *globalCtx =
+      reinterpret_cast<GlobalContext *>(context->ptrGlobalContext);
+#ifdef QBDI_ARCH_X86_64
+  context->savedPC = globalCtx->gprState.rip;
+#else
+  context->savedPC = globalCtx->gprState.eip;
+#endif
   if (not llvmCPUs.hasOptions(Options::OPT_DISABLE_ERRNO_BACKUP)) {
     errno = vminstance->getErrno();
-    qbdi_runCodeBlock(codeBlock.base(), context->hostState.executeFlags);
+    qbdi_runCodeBlock(codeBlock.base(), context->executeFlags);
     vminstance->setErrno(errno);
   } else {
-    qbdi_runCodeBlock(codeBlock.base(), context->hostState.executeFlags);
+    qbdi_runCodeBlock(codeBlock.base(), context->executeFlags);
   }
+#ifdef QBDI_ARCH_X86_64
+  globalCtx->gprState.rip = context->savedPC;
+#else
+  globalCtx->gprState.eip = context->savedPC;
+#endif
 }
 
 bool ExecBlock::writePatch(std::vector<Patch>::const_iterator seqCurrent,
