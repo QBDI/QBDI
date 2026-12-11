@@ -48,12 +48,24 @@ RelocatableInst::UniquePtrVec getExecBlockPrologue(const LLVMCPU &llvmcpu) {
   // the whole prologue (FPR restore, FS/GS, EFLAGS, GPR restore)
   append(prologue, LoadReg(Reg(1), Offset(offsetof(Context, ptrGlobalContext)))
                        .genReloc(llvmcpu));
+  // Load executeFlags once into Reg(0): it is tested by the FPU and FS/GS
+  // checks below and never clobbered in between
+  bool needExecuteFlagsFPU =
+      not llvmcpu.hasOptions(Options::OPT_DISABLE_FPR) and
+      not llvmcpu.hasOptions(Options::OPT_DISABLE_OPTIONAL_FPR);
+#if defined(QBDI_ARCH_X86_64)
+  bool needExecuteFlagsFSGS = llvmcpu.hasOptions(Options::OPT_ENABLE_FS_GS);
+#else
+  bool needExecuteFlagsFSGS = false;
+#endif
+  if (needExecuteFlagsFPU or needExecuteFlagsFSGS) {
+    append(prologue, LoadReg(Reg(0), Offset(offsetof(Context, executeFlags)))
+                         .genReloc(llvmcpu));
+  }
   // Restore FPR
   if (not llvmcpu.hasOptions(Options::OPT_DISABLE_FPR)) {
     auto FXSTORInst = Fxrstor(Reg(1), offsetof(GlobalContext, fprState));
     if (not llvmcpu.hasOptions(Options::OPT_DISABLE_OPTIONAL_FPR)) {
-      append(prologue, LoadReg(Reg(0), Offset(offsetof(Context, executeFlags)))
-                           .genReloc(llvmcpu));
       prologue.push_back(Test(Reg(0), ExecBlockFlags::needFPU));
       prologue.push_back(Je(FXSTORInst->getSize(llvmcpu)));
     }
@@ -134,8 +146,6 @@ RelocatableInst::UniquePtrVec getExecBlockPrologue(const LLVMCPU &llvmcpu) {
     QBDI_REQUIRE_ABORT(isHostCPUFeaturePresent("fsgsbase"),
                        "Need CPU feature fsgsbase");
 
-    append(prologue, LoadReg(Reg(0), Offset(offsetof(Context, executeFlags)))
-                         .genReloc(llvmcpu));
     prologue.push_back(Test(Reg(0), ExecBlockFlags::needFSGS));
 
     // Reg(1) holds ptrGlobalContext and must not be clobbered: use Reg(0)
@@ -207,6 +217,20 @@ RelocatableInst::UniquePtrVec getExecBlockEpilogue(const LLVMCPU &llvmcpu) {
   // Restore host SP
   append(epilogue, LoadReg(Reg(REG_SP), Offset(offsetof(Context, hostSp)))
                        .genReloc(llvmcpu));
+  // Load executeFlags once into Reg(5): it is tested by the FS/GS and FPU
+  // checks below, and must survive the FS/GS block which clobbers Reg(0)
+#if defined(QBDI_ARCH_X86_64)
+  bool needExecuteFlagsFSGS = llvmcpu.hasOptions(Options::OPT_ENABLE_FS_GS);
+#else
+  bool needExecuteFlagsFSGS = false;
+#endif
+  bool needExecuteFlagsFPU =
+      not llvmcpu.hasOptions(Options::OPT_DISABLE_FPR) and
+      not llvmcpu.hasOptions(Options::OPT_DISABLE_OPTIONAL_FPR);
+  if (needExecuteFlagsFSGS or needExecuteFlagsFPU) {
+    append(epilogue, LoadReg(Reg(5), Offset(offsetof(Context, executeFlags)))
+                         .genReloc(llvmcpu));
+  }
   // Save EFLAGS (Reg(1) still holds ptrGlobalContext)
   epilogue.push_back(Pushf());
   epilogue.push_back(Popr(Reg(0)));
@@ -218,9 +242,7 @@ RelocatableInst::UniquePtrVec getExecBlockEpilogue(const LLVMCPU &llvmcpu) {
     QBDI_REQUIRE_ABORT(isHostCPUFeaturePresent("fsgsbase"),
                        "Need CPU feature fsgsbase");
 
-    append(epilogue, LoadReg(Reg(0), Offset(offsetof(Context, executeFlags)))
-                         .genReloc(llvmcpu));
-    epilogue.push_back(Test(Reg(0), ExecBlockFlags::needFSGS));
+    epilogue.push_back(Test(Reg(5), ExecBlockFlags::needFSGS));
 
     // Reg(1) holds ptrGlobalContext and must not be clobbered: use Reg(0)
     // and Reg(2) for the current host fs/gs instead of Reg(1)/Reg(2)
@@ -249,9 +271,7 @@ RelocatableInst::UniquePtrVec getExecBlockEpilogue(const LLVMCPU &llvmcpu) {
   if (not llvmcpu.hasOptions(Options::OPT_DISABLE_FPR)) {
     auto FXSAVEInst = Fxsave(Reg(1), offsetof(GlobalContext, fprState));
     if (not llvmcpu.hasOptions(Options::OPT_DISABLE_OPTIONAL_FPR)) {
-      append(epilogue, LoadReg(Reg(0), Offset(offsetof(Context, executeFlags)))
-                           .genReloc(llvmcpu));
-      epilogue.push_back(Test(Reg(0), ExecBlockFlags::needFPU));
+      epilogue.push_back(Test(Reg(5), ExecBlockFlags::needFPU));
       epilogue.push_back(Je(FXSAVEInst->getSize(llvmcpu)));
     }
     epilogue.push_back(std::move(FXSAVEInst));
@@ -312,7 +332,7 @@ RelocatableInst::UniquePtrVec getExecBlockEpilogue(const LLVMCPU &llvmcpu) {
 
       // don't save if not needed
       if (not llvmcpu.hasOptions(Options::OPT_DISABLE_OPTIONAL_FPR)) {
-        epilogue.push_back(Test(Reg(0), ExecBlockFlags::needAVX));
+        epilogue.push_back(Test(Reg(5), ExecBlockFlags::needAVX));
         epilogue.push_back(Je(std::accumulate(
             saveYMM.begin(), saveYMM.end(), std::size_t{0},
             [&](std::size_t sum, const RelocatableInst::UniquePtr &p) {
