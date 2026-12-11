@@ -22,8 +22,6 @@
 
 namespace QBDI {
 
-struct HostState;
-
 struct Context;
 
 struct GlobalContext;

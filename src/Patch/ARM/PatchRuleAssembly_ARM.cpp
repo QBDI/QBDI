@@ -157,7 +157,7 @@ std::vector<PatchRule> getARMPatchRules(Options opts) {
           OpIsIn<llvm::ARM::BX_RET, llvm::ARM::MOVPCLR>::unique(),
           Not::unique(HasCond::unique()))),
       conv_unique<PatchGenerator>(
-          SaveReg::unique(Reg(REG_LR), Offset(Reg(REG_PC))),
+          SaveReg::unique(Reg(REG_LR), Offset::savedPC()),
           SetExchange::unique(Temp(0))));
 
   /* Rule #1: BX lr | mov pc, lr with condition
@@ -330,10 +330,13 @@ std::vector<PatchRule> getARMPatchRules(Options opts) {
         OpIs::unique(llvm::ARM::CLREX),
         conv_unique<PatchGenerator>(
             ModifyInstruction::unique(InstTransform::UniquePtrVec()),
+            GetGlobalContext::unique(Temp(1)),
             GetConstant::unique(Temp(0), Constant(0)),
             WriteTempCC::unique(
                 Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable)))));
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.enable)),
+                Temp(1))));
 
     /* Rule #12: Clear local monitor state
      */
@@ -342,11 +345,13 @@ std::vector<PatchRule> getARMPatchRules(Options opts) {
         conv_unique<PatchGenerator>(
             ModifyInstruction::unique(InstTransform::UniquePtrVec()),
             // for SVC, we need to backup the value of Temp(0) after the syscall
-            SaveTemp::unique(Temp(0), true),
+            SaveTemp::unique(Temp(0), true), GetGlobalContext::unique(Temp(1)),
             GetConstant::unique(Temp(0), Constant(0)),
             WriteTempCC::unique(
                 Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable)))));
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.enable)),
+                Temp(1))));
 
     /* Rule #13: exclusive load 1 register
      */
@@ -355,6 +360,7 @@ std::vector<PatchRule> getARMPatchRules(Options opts) {
                llvm::ARM::LDREXH, llvm::ARM::LDAEX, llvm::ARM::LDAEXB,
                llvm::ARM::LDAEXD, llvm::ARM::LDAEXH>::unique(),
         conv_unique<PatchGenerator>(
+            GetGlobalContext::unique(Temp(1)),
             GetConstantMap::unique(Temp(0),
                                    std::map<unsigned, Constant>({
                                        {llvm::ARM::LDREXB, Constant(1)},
@@ -368,10 +374,14 @@ std::vector<PatchRule> getARMPatchRules(Options opts) {
                                    })),
             WriteTempCC::unique(
                 Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable))),
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.enable)),
+                Temp(1)),
             WriteOperandCC::unique(
                 Operand(1),
-                Offset(offsetof(Context, gprState.localMonitor.addr))),
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.addr)),
+                Temp(1)),
             ModifyInstruction::unique(InstTransform::UniquePtrVec())));
 
     /* Rule #14: exclusive store register(s)
@@ -385,10 +395,13 @@ std::vector<PatchRule> getARMPatchRules(Options opts) {
             ModifyInstruction::unique(InstTransform::UniquePtrVec()),
             WriteOperandCC::unique(Operand(0),
                                    Shadow(MEM_EXCLUSIVE_STATUS_TAG)),
+            GetGlobalContext::unique(Temp(1)),
             GetConstant::unique(Temp(0), Constant(0)),
             WriteTempCC::unique(
                 Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable)))));
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.enable)),
+                Temp(1))));
   } else {
 
     /* Rule #14b: exclusive store register(s), local monitor disabled
@@ -1274,10 +1287,13 @@ std::vector<PatchRule> getThumbPatchRules(Options opts) {
         conv_unique<PatchGenerator>(
             ItPatch::unique(false),
             ModifyInstruction::unique(InstTransform::UniquePtrVec()),
+            GetGlobalContext::unique(Temp(1)),
             GetConstant::unique(Temp(0), Constant(0)),
             WriteTempCC::unique(
                 Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable)))));
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.enable)),
+                Temp(1))));
 
     /* Rule #28: Clear local monitor state on svc
      */
@@ -1287,11 +1303,13 @@ std::vector<PatchRule> getThumbPatchRules(Options opts) {
             ItPatch::unique(false),
             ModifyInstruction::unique(InstTransform::UniquePtrVec()),
             // for SVC, we need to backup the value of Temp(0) after the syscall
-            SaveTemp::unique(Temp(0), true),
+            SaveTemp::unique(Temp(0), true), GetGlobalContext::unique(Temp(1)),
             GetConstant::unique(Temp(0), Constant(0)),
             WriteTempCC::unique(
                 Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable)))));
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.enable)),
+                Temp(1))));
 
     /* Rule #29: exclusive load 1 register
      */
@@ -1299,6 +1317,7 @@ std::vector<PatchRule> getThumbPatchRules(Options opts) {
         OpIsIn<llvm::ARM::t2LDREXB, llvm::ARM::t2LDREXH, llvm::ARM::t2LDAEXB,
                llvm::ARM::t2LDAEXH, llvm::ARM::t2LDAEX>::unique(),
         conv_unique<PatchGenerator>(
+            GetGlobalContext::unique(Temp(1)),
             GetConstantMap::unique(Temp(0),
                                    std::map<unsigned, Constant>({
                                        {llvm::ARM::t2LDREXB, Constant(1)},
@@ -1309,10 +1328,14 @@ std::vector<PatchRule> getThumbPatchRules(Options opts) {
                                    })),
             WriteTempCC::unique(
                 Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable))),
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.enable)),
+                Temp(1)),
             WriteOperandCC::unique(
                 Operand(1),
-                Offset(offsetof(Context, gprState.localMonitor.addr))),
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.addr)),
+                Temp(1)),
             ItPatch::unique(false),
             ModifyInstruction::unique(InstTransform::UniquePtrVec())));
 
@@ -1321,13 +1344,18 @@ std::vector<PatchRule> getThumbPatchRules(Options opts) {
     rules.emplace_back(
         OpIs::unique(llvm::ARM::t2LDREX),
         conv_unique<PatchGenerator>(
+            GetGlobalContext::unique(Temp(1)),
             GetConstant::unique(Temp(0), Constant(4)),
             WriteTempCC::unique(
                 Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable))),
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.enable)),
+                Temp(1)),
             AddOperandToTemp::unique(Temp(0), Operand(1), Operand(2)),
-            WriteTempCC::unique(
-                Temp(0), Offset(offsetof(Context, gprState.localMonitor.addr))),
+            WriteTempCC::unique(Temp(0),
+                                GlobalOffset(offsetof(
+                                    GlobalContext, gprState.localMonitor.addr)),
+                                Temp(1)),
             ItPatch::unique(false),
             ModifyInstruction::unique(InstTransform::UniquePtrVec())));
 
@@ -1336,13 +1364,18 @@ std::vector<PatchRule> getThumbPatchRules(Options opts) {
     rules.emplace_back(
         OpIsIn<llvm::ARM::t2LDREXD, llvm::ARM::t2LDAEXD>::unique(),
         conv_unique<PatchGenerator>(
+            GetGlobalContext::unique(Temp(1)),
             GetConstant::unique(Temp(0), Constant(8)),
             WriteTempCC::unique(
                 Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable))),
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.enable)),
+                Temp(1)),
             WriteOperandCC::unique(
                 Operand(2),
-                Offset(offsetof(Context, gprState.localMonitor.addr))),
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.addr)),
+                Temp(1)),
             ItPatch::unique(false),
             ModifyInstruction::unique(InstTransform::UniquePtrVec())));
 
@@ -1358,10 +1391,13 @@ std::vector<PatchRule> getThumbPatchRules(Options opts) {
             ModifyInstruction::unique(InstTransform::UniquePtrVec()),
             WriteOperandCC::unique(Operand(0),
                                    Shadow(MEM_EXCLUSIVE_STATUS_TAG)),
+            GetGlobalContext::unique(Temp(1)),
             GetConstant::unique(Temp(0), Constant(0)),
             WriteTempCC::unique(
                 Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable)))));
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.enable)),
+                Temp(1))));
   } else {
 
     /* Rule #32b: exclusive store register(s), local monitor disabled

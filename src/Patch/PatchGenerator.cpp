@@ -122,6 +122,10 @@ WriteOperand::generate(const Patch &patch, TempManager &temp_manager) const {
   if (type == OffsetType) {
     return conv_unique<RelocatableInst>(
         StoreDataBlock::unique(inst.getOperand(op).getReg(), offset));
+  } else if (type == GlobalOffsetType) {
+    return conv_unique<RelocatableInst>(StoreGlobalOffset::unique(
+        inst.getOperand(op).getReg(), temp_manager.getRegForTemp(addrTemp),
+        globalOffset));
   } else {
     return conv_unique<RelocatableInst>(
         StoreShadow::unique(inst.getOperand(op).getReg(), shadow, true));
@@ -136,6 +140,18 @@ GetConstant::generate(const Patch &patch, TempManager &temp_manager) const {
 
   return conv_unique<RelocatableInst>(
       LoadImm::unique(temp_manager.getRegForTemp(temp), cst));
+}
+
+// GetGlobalContext
+// ================
+
+RelocatableInst::UniquePtrVec
+GetGlobalContext::generate(const Patch &patch,
+                           TempManager &temp_manager) const {
+
+  return conv_unique<RelocatableInst>(
+      LoadDataBlock::unique(temp_manager.getRegForTemp(temp),
+                            Offset(offsetof(Context, ptrGlobalContext))));
 }
 
 // GetConstantMap
@@ -164,6 +180,10 @@ ReadTemp::generate(const Patch &patch, TempManager &temp_manager) const {
   } else if (type == ShadowType) {
     return conv_unique<RelocatableInst>(
         LoadShadow::unique(temp_manager.getRegForTemp(temp), shadow));
+  } else if (type == GlobalOffsetType) {
+    return conv_unique<RelocatableInst>(LoadGlobalOffset::unique(
+        temp_manager.getRegForTemp(temp), temp_manager.getRegForTemp(addrTemp),
+        globalOffset));
   }
   _QBDI_UNREACHABLE();
 }
@@ -191,6 +211,10 @@ WriteTemp::generate(const Patch &patch, TempManager &temp_manager) const {
                        inst.getOperand(operand).getReg().id(), patch);
     return conv_unique<RelocatableInst>(
         MovReg::unique(Reg(regNo), temp_manager.getRegForTemp(temp)));
+  } else if (type == GlobalOffsetType) {
+    return conv_unique<RelocatableInst>(StoreGlobalOffset::unique(
+        temp_manager.getRegForTemp(temp), temp_manager.getRegForTemp(addrTemp),
+        globalOffset));
   }
   _QBDI_UNREACHABLE();
 }
@@ -212,7 +236,7 @@ SaveTemp::generate(const Patch &patch, TempManager &temp_manager) const {
   Reg reg = temp_manager.getRegForTemp(temp);
   if ((not checkManager) or temp_manager.shouldRestore(reg)) {
     return conv_unique<RelocatableInst>(
-        StoreDataBlock::unique(reg, reg.offset()));
+        StoreDataBlock::unique(reg, Offset::savedTemporaryRegister(reg)));
   } else {
     return {};
   }

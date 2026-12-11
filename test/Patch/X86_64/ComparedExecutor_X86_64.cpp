@@ -29,54 +29,83 @@ ComparedExecutor_X86_64::compileWithContextSwitch(const char *source) {
   std::ostringstream finalSource;
 
   // Assemble the sources
-  finalSource
-      << "mov " << offsetof(FullContext, ctx.gprState.eflags)
-      << "(%rdi), %rax\n"
-      << "push %rax\n"
-      << "popfq\n"
-      << "mov " << offsetof(FullContext, ctx.gprState.rax) << "(%rdi), %rax\n"
-      << "mov " << offsetof(FullContext, ctx.gprState.rbx) << "(%rdi), %rbx\n"
-      << "mov " << offsetof(FullContext, ctx.gprState.rcx) << "(%rdi), %rcx\n"
-      << "mov " << offsetof(FullContext, ctx.gprState.rdx) << "(%rdi), %rdx\n"
-      << "mov " << offsetof(FullContext, ctx.gprState.rsi) << "(%rdi), %rsi\n"
-      << "mov " << offsetof(FullContext, ctx.gprState.r8) << "(%rdi), %r8\n"
-      << "mov " << offsetof(FullContext, ctx.gprState.r9) << "(%rdi), %r9\n"
-      << "mov " << offsetof(FullContext, ctx.gprState.r10) << "(%rdi), %r10\n"
-      << "mov " << offsetof(FullContext, ctx.gprState.r11) << "(%rdi), %r11\n"
-      << "mov " << offsetof(FullContext, ctx.gprState.r12) << "(%rdi), %r12\n"
-      << "mov " << offsetof(FullContext, ctx.gprState.r13) << "(%rdi), %r13\n"
-      << "mov " << offsetof(FullContext, ctx.gprState.r14) << "(%rdi), %r14\n"
-      << "mov " << offsetof(FullContext, ctx.gprState.r15) << "(%rdi), %r15\n"
-      << "mov %rsp, " << offsetof(FullContext, ctx.hostState.sp) << "(%rdi)\n"
-      << "mov " << offsetof(FullContext, ctx.gprState.rbp) << "(%rdi), %rbp\n"
-      << "mov " << offsetof(FullContext, ctx.gprState.rsp) << "(%rdi), %rsp\n"
-      << "push %rdi\n"
-      << "mov " << offsetof(FullContext, ctx.gprState.rdi) << "(%rdi), %rdi\n";
+  finalSource << "mov " << offsetof(FullContext, globalCtx.gprState.eflags)
+              << "(%rdi), %rax\n"
+              << "push %rax\n"
+              << "popfq\n"
+              << "mov " << offsetof(FullContext, globalCtx.gprState.rax)
+              << "(%rdi), %rax\n"
+              << "mov " << offsetof(FullContext, globalCtx.gprState.rbx)
+              << "(%rdi), %rbx\n"
+              << "mov " << offsetof(FullContext, globalCtx.gprState.rcx)
+              << "(%rdi), %rcx\n"
+              << "mov " << offsetof(FullContext, globalCtx.gprState.rdx)
+              << "(%rdi), %rdx\n"
+              << "mov " << offsetof(FullContext, globalCtx.gprState.rsi)
+              << "(%rdi), %rsi\n"
+              << "mov " << offsetof(FullContext, globalCtx.gprState.r8)
+              << "(%rdi), %r8\n"
+              << "mov " << offsetof(FullContext, globalCtx.gprState.r9)
+              << "(%rdi), %r9\n"
+              << "mov " << offsetof(FullContext, globalCtx.gprState.r10)
+              << "(%rdi), %r10\n"
+              << "mov " << offsetof(FullContext, globalCtx.gprState.r11)
+              << "(%rdi), %r11\n"
+              << "mov " << offsetof(FullContext, globalCtx.gprState.r12)
+              << "(%rdi), %r12\n"
+              << "mov " << offsetof(FullContext, globalCtx.gprState.r13)
+              << "(%rdi), %r13\n"
+              << "mov " << offsetof(FullContext, globalCtx.gprState.r14)
+              << "(%rdi), %r14\n"
+              << "mov " << offsetof(FullContext, globalCtx.gprState.r15)
+              << "(%rdi), %r15\n"
+              << "mov %rsp, " << offsetof(FullContext, ctx.hostSp) << "(%rdi)\n"
+              << "mov " << offsetof(FullContext, globalCtx.gprState.rbp)
+              << "(%rdi), %rbp\n"
+              << "mov " << offsetof(FullContext, globalCtx.gprState.rsp)
+              << "(%rdi), %rsp\n"
+              << "push %rdi\n"
+              << "mov " << offsetof(FullContext, globalCtx.gprState.rdi)
+              << "(%rdi), %rdi\n";
   finalSource << source;
-  finalSource
-      << "pop %rsp\n"
-      << "mov %rax, " << offsetof(FullContext, ctx.gprState.rax) << "(%rsp)\n"
-      << "mov %rbx, " << offsetof(FullContext, ctx.gprState.rbx) << "(%rsp)\n"
-      << "mov %rcx, " << offsetof(FullContext, ctx.gprState.rcx) << "(%rsp)\n"
-      << "mov %rdx, " << offsetof(FullContext, ctx.gprState.rdx) << "(%rsp)\n"
-      << "mov %rsi, " << offsetof(FullContext, ctx.gprState.rsi) << "(%rsp)\n"
-      << "mov %rdi, " << offsetof(FullContext, ctx.gprState.rdi) << "(%rsp)\n"
-      << "mov %r8, " << offsetof(FullContext, ctx.gprState.r8) << "(%rsp)\n"
-      << "mov %r9, " << offsetof(FullContext, ctx.gprState.r9) << "(%rsp)\n"
-      << "mov %r10, " << offsetof(FullContext, ctx.gprState.r10) << "(%rsp)\n"
-      << "mov %r11, " << offsetof(FullContext, ctx.gprState.r11) << "(%rsp)\n"
-      << "mov %r12, " << offsetof(FullContext, ctx.gprState.r12) << "(%rsp)\n"
-      << "mov %r13, " << offsetof(FullContext, ctx.gprState.r13) << "(%rsp)\n"
-      << "mov %r14, " << offsetof(FullContext, ctx.gprState.r14) << "(%rsp)\n"
-      << "mov %r15, " << offsetof(FullContext, ctx.gprState.r15) << "(%rsp)\n"
-      << "mov %rbp, " << offsetof(FullContext, ctx.gprState.rbp) << "(%rsp)\n"
-      << "mov %rsp, %rdi\n"
-      << "mov " << offsetof(FullContext, ctx.hostState.sp) << "(%rsp), %rsp\n"
-      << "pushfq\n"
-      << "pop %rax\n"
-      << "mov %rax, " << offsetof(FullContext, ctx.gprState.eflags)
-      << "(%rdi)\n"
-      << "ret\n";
+  finalSource << "pop %rsp\n"
+              << "mov %rax, " << offsetof(FullContext, globalCtx.gprState.rax)
+              << "(%rsp)\n"
+              << "mov %rbx, " << offsetof(FullContext, globalCtx.gprState.rbx)
+              << "(%rsp)\n"
+              << "mov %rcx, " << offsetof(FullContext, globalCtx.gprState.rcx)
+              << "(%rsp)\n"
+              << "mov %rdx, " << offsetof(FullContext, globalCtx.gprState.rdx)
+              << "(%rsp)\n"
+              << "mov %rsi, " << offsetof(FullContext, globalCtx.gprState.rsi)
+              << "(%rsp)\n"
+              << "mov %rdi, " << offsetof(FullContext, globalCtx.gprState.rdi)
+              << "(%rsp)\n"
+              << "mov %r8, " << offsetof(FullContext, globalCtx.gprState.r8)
+              << "(%rsp)\n"
+              << "mov %r9, " << offsetof(FullContext, globalCtx.gprState.r9)
+              << "(%rsp)\n"
+              << "mov %r10, " << offsetof(FullContext, globalCtx.gprState.r10)
+              << "(%rsp)\n"
+              << "mov %r11, " << offsetof(FullContext, globalCtx.gprState.r11)
+              << "(%rsp)\n"
+              << "mov %r12, " << offsetof(FullContext, globalCtx.gprState.r12)
+              << "(%rsp)\n"
+              << "mov %r13, " << offsetof(FullContext, globalCtx.gprState.r13)
+              << "(%rsp)\n"
+              << "mov %r14, " << offsetof(FullContext, globalCtx.gprState.r14)
+              << "(%rsp)\n"
+              << "mov %r15, " << offsetof(FullContext, globalCtx.gprState.r15)
+              << "(%rsp)\n"
+              << "mov %rbp, " << offsetof(FullContext, globalCtx.gprState.rbp)
+              << "(%rsp)\n"
+              << "mov %rsp, %rdi\n"
+              << "mov " << offsetof(FullContext, ctx.hostSp) << "(%rsp), %rsp\n"
+              << "pushfq\n"
+              << "pop %rax\n"
+              << "mov %rax, "
+              << offsetof(FullContext, globalCtx.gprState.eflags) << "(%rdi)\n"
+              << "ret\n";
 
   return InMemoryObject(finalSource.str().c_str());
 }
@@ -85,7 +114,7 @@ FullContext ComparedExecutor_X86_64::jitExec(llvm::ArrayRef<uint8_t> code,
                                              FullContext &inputState,
                                              llvm::sys::MemoryBlock &stack) {
   FullContext outputState;
-  FullContext outerState;
+  QBDI::GlobalContext outerState;
   llvm::sys::MemoryBlock ctxBlock;
   llvm::sys::MemoryBlock outerStack;
   std::error_code ec;
@@ -95,28 +124,26 @@ FullContext ComparedExecutor_X86_64::jitExec(llvm::ArrayRef<uint8_t> code,
       4096, nullptr, PF::MF_READ | PF::MF_WRITE, ec);
   outerStack = llvm::sys::Memory::allocateMappedMemory(
       4096, nullptr, PF::MF_READ | PF::MF_WRITE, ec);
-  outerState.clear();
 
   // Put the inputstate on execState
   FullContext *execState = reinterpret_cast<FullContext *>(ctxBlock.base());
   *execState = inputState;
   // Put the stack in execState
-  execState->ctx.gprState.rbp =
+  execState->globalCtx.gprState.rbp =
       (QBDI::rword)stack.base() + stack.allocatedSize();
-  execState->ctx.gprState.rsp =
+  execState->globalCtx.gprState.rsp =
       (QBDI::rword)stack.base() + stack.allocatedSize();
 
   // Prepare the outerState to fake the realExec() action
-  outerState.ctx.gprState.rbp =
+  outerState.gprState.rbp =
       (QBDI::rword)outerStack.base() + outerStack.allocatedSize();
-  outerState.ctx.gprState.rsp = (QBDI::rword)outerStack.base() +
-                                outerStack.allocatedSize() -
-                                sizeof(QBDI::rword);
-  *((QBDI::rword *)outerState.ctx.gprState.rsp) = (QBDI::rword)0;
-  outerState.ctx.gprState.rdi = (QBDI::rword)ctxBlock.base();
+  outerState.gprState.rsp = (QBDI::rword)outerStack.base() +
+                            outerStack.allocatedSize() - sizeof(QBDI::rword);
+  *((QBDI::rword *)outerState.gprState.rsp) = (QBDI::rword)0;
+  outerState.gprState.rdi = (QBDI::rword)ctxBlock.base();
 
-  vm.setGPRState(&outerState.ctx.gprState);
-  vm.setFPRState(&outerState.globalCtx.fprState);
+  vm.setGPRState(&outerState.gprState);
+  vm.setFPRState(&outerState.fprState);
   vm.addInstrumentedRange((QBDI::rword)code.data(),
                           (QBDI::rword)code.data() + code.size());
   vm.run((QBDI::rword)code.data(), 0);
@@ -148,9 +175,9 @@ FullContext ComparedExecutor_X86_64::realExec(llvm::ArrayRef<uint8_t> code,
   *execState = inputState;
 
   // Put the stack in execState
-  execState->ctx.gprState.rbp =
+  execState->globalCtx.gprState.rbp =
       (QBDI::rword)stack.base() + stack.allocatedSize();
-  execState->ctx.gprState.rsp =
+  execState->globalCtx.gprState.rsp =
       (QBDI::rword)stack.base() + stack.allocatedSize();
 
 // Execute
@@ -178,20 +205,20 @@ FullContext ComparedExecutor_X86_64::realExec(llvm::ArrayRef<uint8_t> code,
 
 void ComparedExecutor_X86_64::initContext(FullContext &ctx) {
   ctx.clear();
-  ctx.ctx.gprState.rax = get_random();
-  ctx.ctx.gprState.rbx = get_random();
-  ctx.ctx.gprState.rcx = get_random();
-  ctx.ctx.gprState.rdx = get_random();
-  ctx.ctx.gprState.rsi = get_random();
-  ctx.ctx.gprState.rdi = get_random();
-  ctx.ctx.gprState.r8 = get_random();
-  ctx.ctx.gprState.r9 = get_random();
-  ctx.ctx.gprState.r10 = get_random();
-  ctx.ctx.gprState.r11 = get_random();
-  ctx.ctx.gprState.r12 = get_random();
-  ctx.ctx.gprState.r13 = get_random();
-  ctx.ctx.gprState.r14 = get_random();
-  ctx.ctx.gprState.r15 = get_random();
+  ctx.globalCtx.gprState.rax = get_random();
+  ctx.globalCtx.gprState.rbx = get_random();
+  ctx.globalCtx.gprState.rcx = get_random();
+  ctx.globalCtx.gprState.rdx = get_random();
+  ctx.globalCtx.gprState.rsi = get_random();
+  ctx.globalCtx.gprState.rdi = get_random();
+  ctx.globalCtx.gprState.r8 = get_random();
+  ctx.globalCtx.gprState.r9 = get_random();
+  ctx.globalCtx.gprState.r10 = get_random();
+  ctx.globalCtx.gprState.r11 = get_random();
+  ctx.globalCtx.gprState.r12 = get_random();
+  ctx.globalCtx.gprState.r13 = get_random();
+  ctx.globalCtx.gprState.r14 = get_random();
+  ctx.globalCtx.gprState.r15 = get_random();
 }
 
 const char *GPRSave_s =

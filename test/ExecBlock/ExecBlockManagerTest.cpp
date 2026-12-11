@@ -146,14 +146,14 @@ TEST_CASE_METHOD(ExecBlockManagerTest,
   REQUIRE(nullptr != block);
   block->execute();
   REQUIRE((QBDI::rword)0x42424240 ==
-          QBDI_GPR_GET(&block->getContext()->gprState, QBDI::REG_PC));
+          QBDI_GPR_GET(&globalCtx.gprState, QBDI::REG_PC));
 
   block = execBlockManager.getProgrammedExecBlock(
       0x13371338, QBDI::CPUMode::DEFAULT, &globalCtx);
   REQUIRE(nullptr != block);
   block->execute();
   REQUIRE((QBDI::rword)0x13371338 ==
-          QBDI_GPR_GET(&block->getContext()->gprState, QBDI::REG_PC));
+          QBDI_GPR_GET(&globalCtx.gprState, QBDI::REG_PC));
 }
 
 TEST_CASE_METHOD(ExecBlockManagerTest, "ExecBlockManagerTest-Stresstest") {
@@ -173,15 +173,13 @@ TEST_CASE_METHOD(ExecBlockManagerTest, "ExecBlockManagerTest-Stresstest") {
         address, QBDI::CPUMode::DEFAULT, &globalCtx);
     REQUIRE(nullptr != block);
     block->execute();
-    REQUIRE(address ==
-            QBDI_GPR_GET(&block->getContext()->gprState, QBDI::REG_PC));
+    REQUIRE(address == QBDI_GPR_GET(&globalCtx.gprState, QBDI::REG_PC));
   }
   for (; address > 0; address -= align) {
     QBDI::ExecBlock *block = execBlockManager.getProgrammedExecBlock(
         address - align, QBDI::CPUMode::DEFAULT, &globalCtx);
     REQUIRE(nullptr != block);
     block->execute();
-    REQUIRE(address - align ==
-            QBDI_GPR_GET(&block->getContext()->gprState, QBDI::REG_PC));
+    REQUIRE(address - align == QBDI_GPR_GET(&globalCtx.gprState, QBDI::REG_PC));
   }
 }

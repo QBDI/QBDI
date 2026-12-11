@@ -18,9 +18,15 @@
 #include "llvm/MC/MCRegister.h"
 
 #include "Patch/Types.h"
+#include "Utility/LogSys.h"
 
 namespace QBDI {
 
 RegLLVM::RegLLVM(llvm::MCRegister reg) : id(reg.id()) {};
+
+void Offset::abortSavedTemporaryRegisterOOB(unsigned int id) {
+  QBDI_ABORT("Register {} is out of Context::savedTemporaryRegister bounds",
+             id);
+}
 
 } // namespace QBDI

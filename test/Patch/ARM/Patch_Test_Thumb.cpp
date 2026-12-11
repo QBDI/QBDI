@@ -47,7 +47,7 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tFibonacciRecursion") {
   FullContext inputState;
 
   initContext(inputState);
-  inputState.ctx.gprState.r0 = (rand() % 20) + 2;
+  inputState.globalCtx.gprState.r0 = (rand() % 20) + 2;
   comparedExec(tFibonacciRecursion_s, inputState, 4096);
 }
 
@@ -74,9 +74,9 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tBranchRegisterCondTest") {
   initContext(inputState);
   comparedExec(tBranchRegisterCondTest_s, inputState, 4096);
 
-  CHECK(inputState.ctx.gprState.r10 == 0);
-  CHECK(inputState.ctx.gprState.r11 == 0);
-  CHECK(inputState.ctx.gprState.r12 == 0);
+  CHECK(inputState.globalCtx.gprState.r10 == 0);
+  CHECK(inputState.globalCtx.gprState.r11 == 0);
+  CHECK(inputState.globalCtx.gprState.r12 == 0);
 }
 
 TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tPushPopTest") {
@@ -205,6 +205,6 @@ TEST_CASE_METHOD(Patch_Test_Thumb, "Patch_Test-tldrexTest") {
   uint8_t buffer[4096] = {0};
 
   initContext(inputState);
-  inputState.ctx.gprState.r11 = (QBDI::rword)&buffer;
+  inputState.globalCtx.gprState.r11 = (QBDI::rword)&buffer;
   comparedExec(tldrexTest_s, inputState, 4096);
 }

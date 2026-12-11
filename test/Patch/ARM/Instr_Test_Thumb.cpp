@@ -92,7 +92,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tFibonacciRecursion") {
 
   FullContext inputState;
   initContext(inputState);
-  inputState.ctx.gprState.r0 = (rand() % 20) + 2;
+  inputState.globalCtx.gprState.r0 = (rand() % 20) + 2;
 
   vm.deleteAllInstrumentations();
   vm.addCodeCB(QBDI::PREINST, incrementThumbPre, (void *)&count1);
@@ -183,9 +183,9 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tBranchRegisterCondTest") {
   REQUIRE((uint64_t)0 < count1);
   REQUIRE(count1 == count2);
 
-  CHECK(inputState.ctx.gprState.r10 == 0);
-  CHECK(inputState.ctx.gprState.r11 == 0);
-  CHECK(inputState.ctx.gprState.r12 == 0);
+  CHECK(inputState.globalCtx.gprState.r10 == 0);
+  CHECK(inputState.globalCtx.gprState.r11 == 0);
+  CHECK(inputState.globalCtx.gprState.r12 == 0);
 
   INFO("Took " << count1 << " instructions\n");
 }
@@ -498,7 +498,7 @@ TEST_CASE_METHOD(Instr_Test_Thumb, "Instr_Test-tldrexTest") {
 
   FullContext inputState;
   initContext(inputState);
-  inputState.ctx.gprState.r11 = (QBDI::rword)&buffer;
+  inputState.globalCtx.gprState.r11 = (QBDI::rword)&buffer;
 
   vm.deleteAllInstrumentations();
   vm.addCodeCB(QBDI::PREINST, incrementThumbPre, (void *)&count1);

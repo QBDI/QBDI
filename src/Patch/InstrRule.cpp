@@ -86,7 +86,7 @@ void InstrRule::instrument(Patch &patch,
       append(
           instru,
           GetConstant(Temp(0), Constant(address)).generate(patch, tempManager));
-      append(instru, SaveReg(tempManager.getRegForTemp(0), Offset(Reg(REG_PC)))
+      append(instru, SaveReg(tempManager.getRegForTemp(0), Offset::savedPC())
                          .genReloc(*patch.llvmcpu));
     }
   }

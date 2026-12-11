@@ -59,45 +59,45 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
    * Target:  RET REG64 Xn
    * Patch:   DataBlock[Offset(PC)] := Xn
    */
-  rules.emplace_back(OpIsIn<llvm::AArch64::RET, llvm::AArch64::BR>::unique(),
-                     conv_unique<PatchGenerator>(
-                         GetOperand::unique(Temp(0), Operand(0)),
-                         WriteTemp::unique(Temp(0), Offset(Reg(REG_PC))),
-                         SaveX28IfSet::unique()));
+  rules.emplace_back(
+      OpIsIn<llvm::AArch64::RET, llvm::AArch64::BR>::unique(),
+      conv_unique<PatchGenerator>(GetOperand::unique(Temp(0), Operand(0)),
+                                  WriteTemp::unique(Temp(0), Offset::savedPC()),
+                                  SaveX28IfSet::unique()));
 
   /* Rule #2: Simulate BLR
    * Target:  BLR REG64 Xn
    * Patch:   DataBlock[Offset(RIP)] := Xn
    *          SimulateLink(Temp(0))
    */
-  rules.emplace_back(OpIs::unique(llvm::AArch64::BLR),
-                     conv_unique<PatchGenerator>(
-                         GetOperand::unique(Temp(0), Operand(0)),
-                         WriteTemp::unique(Temp(0), Offset(Reg(REG_PC))),
-                         SimulateLink::unique(Temp(0)),
-                         SaveX28IfSet::unique()));
+  rules.emplace_back(
+      OpIs::unique(llvm::AArch64::BLR),
+      conv_unique<PatchGenerator>(GetOperand::unique(Temp(0), Operand(0)),
+                                  WriteTemp::unique(Temp(0), Offset::savedPC()),
+                                  SimulateLink::unique(Temp(0)),
+                                  SaveX28IfSet::unique()));
 
   /* Rule #3: Simulate BL
    * Target:  BL IMM
    * Patch:   DataBlock[Offset(RIP)] := PC + Operand(0)
    *          SimulateLink(Temp(0))
    */
-  rules.emplace_back(OpIs::unique(llvm::AArch64::BL),
-                     conv_unique<PatchGenerator>(
-                         GetPCOffset::unique(Temp(0), Operand(0)),
-                         WriteTemp::unique(Temp(0), Offset(Reg(REG_PC))),
-                         SimulateLink::unique(Temp(0)),
-                         SaveX28IfSet::unique()));
+  rules.emplace_back(
+      OpIs::unique(llvm::AArch64::BL),
+      conv_unique<PatchGenerator>(GetPCOffset::unique(Temp(0), Operand(0)),
+                                  WriteTemp::unique(Temp(0), Offset::savedPC()),
+                                  SimulateLink::unique(Temp(0)),
+                                  SaveX28IfSet::unique()));
 
   /* Rule #4: Simulate B
    * Target:  B IMM
    * Patch:   DataBlock[Offset(RIP)] := PC + Operand(0)
    */
-  rules.emplace_back(OpIs::unique(llvm::AArch64::B),
-                     conv_unique<PatchGenerator>(
-                         GetPCOffset::unique(Temp(0), Operand(0)),
-                         WriteTemp::unique(Temp(0), Offset(Reg(REG_PC))),
-                         SaveX28IfSet::unique()));
+  rules.emplace_back(
+      OpIs::unique(llvm::AArch64::B),
+      conv_unique<PatchGenerator>(GetPCOffset::unique(Temp(0), Operand(0)),
+                                  WriteTemp::unique(Temp(0), Offset::savedPC()),
+                                  SaveX28IfSet::unique()));
 
   /* Rule #5: Simulate Bcc
    * Target:  Bcc IMM
@@ -112,7 +112,7 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
                          ModifyInstruction::unique(conv_unique<InstTransform>(
                              SetOperand::unique(Operand(1), Constant(8 / 4)))),
                          GetPCOffset::unique(Temp(0), Constant(4)),
-                         WriteTemp::unique(Temp(0), Offset(Reg(REG_PC))),
+                         WriteTemp::unique(Temp(0), Offset::savedPC()),
                          SaveX28IfSet::unique()));
 
   /* Rule #6: Simulate CMPBR (compare-and-branch)
@@ -146,7 +146,7 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
           ModifyInstruction::unique(conv_unique<InstTransform>(
               SetOperand::unique(Operand(2), Constant(8 / 4)))),
           GetPCOffset::unique(Temp(0), Constant(4)),
-          WriteTemp::unique(Temp(0), Offset(Reg(REG_PC))),
+          WriteTemp::unique(Temp(0), Offset::savedPC()),
           SaveX28IfSet::unique()));
 
   /* Rule #7: Simulate ADR and ADRP
@@ -175,7 +175,7 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
                          ModifyInstruction::unique(conv_unique<InstTransform>(
                              SetOperand::unique(Operand(2), Constant(8 / 4)))),
                          GetPCOffset::unique(Temp(0), Constant(4)),
-                         WriteTemp::unique(Temp(0), Offset(Reg(REG_PC))),
+                         WriteTemp::unique(Temp(0), Offset::savedPC()),
                          SaveX28IfSet::unique()));
 
   /* Rule #9: Simulate CBZ and CBNZ
@@ -192,7 +192,7 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
                          ModifyInstruction::unique(conv_unique<InstTransform>(
                              SetOperand::unique(Operand(1), Constant(8 / 4)))),
                          GetPCOffset::unique(Temp(0), Constant(4)),
-                         WriteTemp::unique(Temp(0), Offset(Reg(REG_PC))),
+                         WriteTemp::unique(Temp(0), Offset::savedPC()),
                          SaveX28IfSet::unique()));
 
   /* Rule #10: Simulate load literal
@@ -228,10 +228,9 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
              llvm::AArch64::BRABZ, llvm::AArch64::RETAA, llvm::AArch64::RETAB,
              llvm::AArch64::RETAASPPCi, llvm::AArch64::RETABSPPCi,
              llvm::AArch64::RETAASPPCr, llvm::AArch64::RETABSPPCr>::unique(),
-      conv_unique<PatchGenerator>(
-          GetAddrAuth::unique(Temp(0), bypassPauth),
-          WriteTemp::unique(Temp(0), Offset(Reg(REG_PC))),
-          SaveX28IfSet::unique()));
+      conv_unique<PatchGenerator>(GetAddrAuth::unique(Temp(0), bypassPauth),
+                                  WriteTemp::unique(Temp(0), Offset::savedPC()),
+                                  SaveX28IfSet::unique()));
 
   /* Rule #12: Simulate BLRAA, BLRAB, BLRAAZ, BLRABZ
    * Target:  BLRAA Xn, Xm
@@ -241,10 +240,10 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
   rules.emplace_back(
       OpIsIn<llvm::AArch64::BLRAA, llvm::AArch64::BLRAB, llvm::AArch64::BLRAAZ,
              llvm::AArch64::BLRABZ>::unique(),
-      conv_unique<PatchGenerator>(
-          GetAddrAuth::unique(Temp(0), bypassPauth),
-          WriteTemp::unique(Temp(0), Offset(Reg(REG_PC))),
-          SimulateLink::unique(Temp(0)), SaveX28IfSet::unique()));
+      conv_unique<PatchGenerator>(GetAddrAuth::unique(Temp(0), bypassPauth),
+                                  WriteTemp::unique(Temp(0), Offset::savedPC()),
+                                  SimulateLink::unique(Temp(0)),
+                                  SaveX28IfSet::unique()));
 
   /* Rule #13: Sign LR for PACIASPPC, PACIBSPPC
    * Target:  PACIASPPC
@@ -262,8 +261,11 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
   rules.emplace_back(
       OpIs::unique(llvm::AArch64::PACM),
       conv_unique<PatchGenerator>(
+          GetGlobalContext::unique(Temp(1)),
           GetConstant::unique(Temp(0), Constant(1)),
-          WriteTemp::unique(Temp(0), Offset(offsetof(Context, gprState.pacm))),
+          WriteTemp::unique(
+              Temp(0), GlobalOffset(offsetof(GlobalContext, gprState.pacm)),
+              Temp(1)),
           SaveX28IfSet::unique()));
 
   /* Rule #15: Reassert PACM before PACIA1716, PACIB1716
@@ -271,10 +273,13 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
   rules.emplace_back(
       OpIsIn<llvm::AArch64::PACIA1716, llvm::AArch64::PACIB1716>::unique(),
       conv_unique<PatchGenerator>(
-          ReadTemp::unique(Temp(0), Offset(offsetof(Context, gprState.pacm))),
-          GenCbz::unique(Temp(0), Constant(16)),
-          GetConstant::unique(Temp(0), Constant(0)),
-          WriteTemp::unique(Temp(0), Offset(offsetof(Context, gprState.pacm))),
+          GetGlobalContext::unique(Temp(1)),
+          ReadTemp::unique(Temp(0),
+                           GlobalOffset(offsetof(GlobalContext, gprState.pacm)),
+                           Temp(1)),
+          GenCbz::unique(Temp(0), Constant(12)),
+          ClearGlobalOffset::unique(
+              GlobalOffset(offsetof(GlobalContext, gprState.pacm)), Temp(1)),
           GenPACM::unique(),
           ModifyInstruction::unique(InstTransform::UniquePtrVec()),
           SaveX28IfSet::unique()));
@@ -447,11 +452,13 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
         OpIsIn<llvm::AArch64::AUTIASP, llvm::AArch64::AUTIBSP,
                llvm::AArch64::AUTIA1716, llvm::AArch64::AUTIB1716>::unique(),
         conv_unique<PatchGenerator>(
-            ReadTemp::unique(Temp(0), Offset(offsetof(Context, gprState.pacm))),
-            GenCbz::unique(Temp(0), Constant(16)),
-            GetConstant::unique(Temp(0), Constant(0)),
-            WriteTemp::unique(Temp(0),
-                              Offset(offsetof(Context, gprState.pacm))),
+            GetGlobalContext::unique(Temp(1)),
+            ReadTemp::unique(
+                Temp(0), GlobalOffset(offsetof(GlobalContext, gprState.pacm)),
+                Temp(1)),
+            GenCbz::unique(Temp(0), Constant(12)),
+            ClearGlobalOffset::unique(
+                GlobalOffset(offsetof(GlobalContext, gprState.pacm)), Temp(1)),
             GenPACM::unique(),
             ModifyInstruction::unique(InstTransform::UniquePtrVec()),
             SaveX28IfSet::unique()));
@@ -464,10 +471,11 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
         OpIs::unique(llvm::AArch64::CLREX),
         conv_unique<PatchGenerator>(
             ModifyInstruction::unique(InstTransform::UniquePtrVec()),
-            GetConstant::unique(Temp(0), Constant(0)),
-            WriteTemp::unique(
-                Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable))),
+            GetGlobalContext::unique(Temp(0)),
+            ClearGlobalOffset::unique(
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.enable)),
+                Temp(0)),
             SaveX28IfSet::unique()));
 
     /* Rule #20: Clear local monitor state on SVC
@@ -477,11 +485,11 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
         conv_unique<PatchGenerator>(
             ModifyInstruction::unique(InstTransform::UniquePtrVec()),
             // for SVC, we need to backup the value of Temp(0) after the syscall
-            SaveTemp::unique(Temp(0), true),
-            GetConstant::unique(Temp(0), Constant(0)),
-            WriteTemp::unique(
-                Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable))),
+            SaveTemp::unique(Temp(0), true), GetGlobalContext::unique(Temp(0)),
+            ClearGlobalOffset::unique(
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.enable)),
+                Temp(0)),
             SaveX28IfSet::unique()));
 
     /* Rule #21: exclusive load 1 byte register
@@ -489,13 +497,17 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
     rules.emplace_back(
         OpIsIn<llvm::AArch64::LDXRB, llvm::AArch64::LDAXRB>::unique(),
         conv_unique<PatchGenerator>(
+            GetGlobalContext::unique(Temp(1)),
             GetConstant::unique(Temp(0), Constant(1)),
-            WriteTemp::unique(
-                Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable))),
+            WriteTemp::unique(Temp(0),
+                              GlobalOffset(offsetof(
+                                  GlobalContext, gprState.localMonitor.enable)),
+                              Temp(1)),
             WriteOperand::unique(
                 Operand(1),
-                Offset(offsetof(Context, gprState.localMonitor.addr))),
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.addr)),
+                Temp(1)),
             ModifyInstruction::unique(InstTransform::UniquePtrVec()),
             SaveX28IfSet::unique()));
 
@@ -504,13 +516,17 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
     rules.emplace_back(
         OpIsIn<llvm::AArch64::LDXRH, llvm::AArch64::LDAXRH>::unique(),
         conv_unique<PatchGenerator>(
+            GetGlobalContext::unique(Temp(1)),
             GetConstant::unique(Temp(0), Constant(2)),
-            WriteTemp::unique(
-                Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable))),
+            WriteTemp::unique(Temp(0),
+                              GlobalOffset(offsetof(
+                                  GlobalContext, gprState.localMonitor.enable)),
+                              Temp(1)),
             WriteOperand::unique(
                 Operand(1),
-                Offset(offsetof(Context, gprState.localMonitor.addr))),
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.addr)),
+                Temp(1)),
             ModifyInstruction::unique(InstTransform::UniquePtrVec()),
             SaveX28IfSet::unique()));
 
@@ -519,13 +535,17 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
     rules.emplace_back(
         OpIsIn<llvm::AArch64::LDXRW, llvm::AArch64::LDAXRW>::unique(),
         conv_unique<PatchGenerator>(
+            GetGlobalContext::unique(Temp(1)),
             GetConstant::unique(Temp(0), Constant(4)),
-            WriteTemp::unique(
-                Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable))),
+            WriteTemp::unique(Temp(0),
+                              GlobalOffset(offsetof(
+                                  GlobalContext, gprState.localMonitor.enable)),
+                              Temp(1)),
             WriteOperand::unique(
                 Operand(1),
-                Offset(offsetof(Context, gprState.localMonitor.addr))),
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.addr)),
+                Temp(1)),
             ModifyInstruction::unique(InstTransform::UniquePtrVec()),
             SaveX28IfSet::unique()));
 
@@ -534,13 +554,17 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
     rules.emplace_back(
         OpIsIn<llvm::AArch64::LDXRX, llvm::AArch64::LDAXRX>::unique(),
         conv_unique<PatchGenerator>(
+            GetGlobalContext::unique(Temp(1)),
             GetConstant::unique(Temp(0), Constant(8)),
-            WriteTemp::unique(
-                Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable))),
+            WriteTemp::unique(Temp(0),
+                              GlobalOffset(offsetof(
+                                  GlobalContext, gprState.localMonitor.enable)),
+                              Temp(1)),
             WriteOperand::unique(
                 Operand(1),
-                Offset(offsetof(Context, gprState.localMonitor.addr))),
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.addr)),
+                Temp(1)),
             ModifyInstruction::unique(InstTransform::UniquePtrVec()),
             SaveX28IfSet::unique()));
 
@@ -549,13 +573,17 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
     rules.emplace_back(
         OpIsIn<llvm::AArch64::LDXPW, llvm::AArch64::LDAXPW>::unique(),
         conv_unique<PatchGenerator>(
+            GetGlobalContext::unique(Temp(1)),
             GetConstant::unique(Temp(0), Constant(0x800)),
-            WriteTemp::unique(
-                Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable))),
+            WriteTemp::unique(Temp(0),
+                              GlobalOffset(offsetof(
+                                  GlobalContext, gprState.localMonitor.enable)),
+                              Temp(1)),
             WriteOperand::unique(
                 Operand(2),
-                Offset(offsetof(Context, gprState.localMonitor.addr))),
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.addr)),
+                Temp(1)),
             ModifyInstruction::unique(InstTransform::UniquePtrVec()),
             SaveX28IfSet::unique()));
 
@@ -564,13 +592,17 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
     rules.emplace_back(
         OpIsIn<llvm::AArch64::LDXPX, llvm::AArch64::LDAXPX>::unique(),
         conv_unique<PatchGenerator>(
+            GetGlobalContext::unique(Temp(1)),
             GetConstant::unique(Temp(0), Constant(16)),
-            WriteTemp::unique(
-                Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable))),
+            WriteTemp::unique(Temp(0),
+                              GlobalOffset(offsetof(
+                                  GlobalContext, gprState.localMonitor.enable)),
+                              Temp(1)),
             WriteOperand::unique(
                 Operand(2),
-                Offset(offsetof(Context, gprState.localMonitor.addr))),
+                GlobalOffset(
+                    offsetof(GlobalContext, gprState.localMonitor.addr)),
+                Temp(1)),
             ModifyInstruction::unique(InstTransform::UniquePtrVec()),
             SaveX28IfSet::unique()));
 
@@ -590,10 +622,6 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
             ModifyInstruction::unique(conv_unique<InstTransform>(
                 SetOperandW::unique(Operand(0), Temp(0)))),
             WriteTemp::unique(Temp(0), Shadow(MEM_EXCLUSIVE_STATUS_TAG)),
-            GetConstant::unique(Temp(0), Constant(0)),
-            WriteTemp::unique(
-                Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable))),
             SaveX28IfSet::unique()));
 
     /* Rule #28: exclusive store register(s)
@@ -611,10 +639,6 @@ std::vector<PatchRule> getDefaultPatchRules(Options opts) {
             CondExclusifLoad::unique(Temp(0), Temp(1)),
             ModifyInstruction::unique(InstTransform::UniquePtrVec()),
             WriteOperand::unique(Operand(0), Shadow(MEM_EXCLUSIVE_STATUS_TAG)),
-            GetConstant::unique(Temp(0), Constant(0)),
-            WriteTemp::unique(
-                Temp(0),
-                Offset(offsetof(Context, gprState.localMonitor.enable))),
             SaveX28IfSet::unique()));
   } else {
 

@@ -38,6 +38,8 @@
 
 namespace QBDI {
 
+constexpr Offset x28SavedOffset = Offset::savedTemporaryRegister(Reg(28));
+
 template <typename T>
 RelocatableInst::UniquePtrVec
 PureEval<T>::generate(const Patch &patch, TempManager &temp_manager) const {
@@ -66,7 +68,7 @@ TargetPrologue::genReloc(const Patch &patch) const {
 
   // If the instruction uses X28, restore it
   if (patch.regUsage[28] != 0) {
-    append(p, LoadReg(Reg(28), Offset(Reg(28))).genReloc(*patch.llvmcpu));
+    append(p, LoadReg(Reg(28), x28SavedOffset).genReloc(*patch.llvmcpu));
   }
 
   return p;
@@ -229,10 +231,21 @@ SaveX28IfSet::generate(const Patch &patch, TempManager &temp_manager) const {
 
   const Patch &p = temp_manager.getPatch();
   if ((p.regUsage[28] & RegisterSet) != 0) {
-    return SaveReg(Reg(28), Offset(Reg(28))).genReloc(*patch.llvmcpu);
+    return SaveReg(Reg(28), x28SavedOffset).genReloc(*patch.llvmcpu);
   }
 
   return RelocatableInst::UniquePtrVec();
+}
+
+// ClearGlobalOffset
+// =================
+RelocatableInst::UniquePtrVec
+ClearGlobalOffset::generate(const Patch &patch,
+                            TempManager &temp_manager) const {
+
+  return conv_unique<RelocatableInst>(
+      StoreGlobalOffset::unique(RegLLVM(llvm::AArch64::XZR),
+                                temp_manager.getRegForTemp(addrTemp), offset));
 }
 
 // CondExclusifLoad
@@ -334,10 +347,13 @@ CondExclusifLoad::generate(const Patch &patch,
   addCase(expectedSize, blockFor(expectedSize));
 
   RelocatableInst::UniquePtrVec p;
-  p.push_back(
-      Ldr(tmpReg, Offset(offsetof(Context, gprState.localMonitor.enable))));
-  p.push_back(
-      Ldr(tmp2Reg, Offset(offsetof(Context, gprState.localMonitor.addr))));
+  p.push_back(Ldr(tmp2Reg, Offset(offsetof(Context, ptrGlobalContext))));
+  p.push_back(Ldr(tmpReg, tmp2Reg,
+                  offsetof(GlobalContext, gprState.localMonitor.enable)));
+  p.push_back(Str(RegLLVM(llvm::AArch64::XZR), tmp2Reg,
+                  offsetof(GlobalContext, gprState.localMonitor.enable)));
+  p.push_back(Ldr(tmp2Reg, tmp2Reg,
+                  offsetof(GlobalContext, gprState.localMonitor.addr)));
   append(p, std::move(loadPatch));
 
   return p;
@@ -579,9 +595,8 @@ FullRegisterRestore::genReloc(const LLVMCPU &llvmcpu) const {
 
   if (restoreX28) {
     return conv_unique<RelocatableInst>(
-        ReadTPIDR(Reg(28)),
-        Str(Reg(28), Offset(offsetof(Context, hostState.tpidr))),
-        Ldr(Reg(28), Offset(Reg(28))), RestoreScratchRegister::unique());
+        ReadTPIDR(Reg(28)), Str(Reg(28), Offset(offsetof(Context, tpidr))),
+        Ldr(Reg(28), x28SavedOffset), RestoreScratchRegister::unique());
   } else {
     return conv_unique<RelocatableInst>(RestoreScratchRegister::unique());
   }
@@ -595,16 +610,14 @@ FullRegisterReset::genReloc(const LLVMCPU &llvmcpu) const {
   if (restoreX28) {
     return conv_unique<RelocatableInst>(
         WriteSRinTPIDR(), ResetScratchRegister::unique(),
-        Str(Reg(28), Offset(Reg(28))), ReadTPIDR(Reg(28)),
-        Str(Reg(28), Offset(offsetof(Context, hostState.scratchRegisterValue))),
-        Ldr(Reg(28), Offset(offsetof(Context, hostState.tpidr))),
-        WriteTPIDR(Reg(28)));
+        Str(Reg(28), x28SavedOffset), ReadTPIDR(Reg(28)),
+        Str(Reg(28), Offset(offsetof(Context, scratchRegisterValue))),
+        Ldr(Reg(28), Offset(offsetof(Context, tpidr))), WriteTPIDR(Reg(28)));
   } else {
     return conv_unique<RelocatableInst>(
         SetScratchRegister::unique(movrr(Reg(28), 0), 2),
         ResetScratchRegister::unique(),
-        Str(Reg(28),
-            Offset(offsetof(Context, hostState.scratchRegisterValue))));
+        Str(Reg(28), Offset(offsetof(Context, scratchRegisterValue))));
   }
 }
 
@@ -770,11 +783,14 @@ GetAddrAuth::generate(const Patch &patch, TempManager &temp_manager) const {
             (inst.getOpcode() == llvm::AArch64::RETAA) ? Autiasp() : Autibsp();
 
         RelocatableInst::UniquePtrVec insts;
+        insts.push_back(
+            Ldr(savedLR, Offset(offsetof(Context, ptrGlobalContext))));
+        insts.push_back(
+            Ldr(dst, savedLR, offsetof(GlobalContext, gprState.pacm)));
+        insts.push_back(Str(RegLLVM(llvm::AArch64::XZR), savedLR,
+                            offsetof(GlobalContext, gprState.pacm)));
         insts.push_back(MovReg::unique(savedLR, Reg(30)));
-        insts.push_back(Ldr(dst, Offset(offsetof(Context, gprState.pacm))));
-        insts.push_back(Cbz(dst, Constant(16)));
-        insts.push_back(Mov(dst, Constant(0)));
-        insts.push_back(Str(dst, Offset(offsetof(Context, gprState.pacm))));
+        insts.push_back(Cbz(dst, Constant(8)));
         insts.push_back(Pacm());
         insts.push_back(std::move(authInst));
         insts.push_back(MovReg::unique(dst, Reg(30)));
@@ -898,18 +914,23 @@ SignLRSP::generate(const Patch &patch, TempManager &temp_manager) const {
       QBDI_ABORT("Unexpected opcode {} {}", inst.getOpcode(), patch);
   }
 
+  RelocatableInst::UniquePtrVec signBlock;
+  signBlock.push_back(
+      StoreGlobalOffset::unique(RegLLVM(llvm::AArch64::XZR), x16,
+                                offsetof(GlobalContext, gprState.pacm)));
+  signBlock.push_back(Mov(x17, Reg(30)));
+  signBlock.push_back(Mov(x16, Reg(31)));
+  signBlock.push_back(Mov(x15, Constant(patch.metadata.address)));
+  signBlock.push_back(Pacm());
+  signBlock.push_back(std::move(signInst));
+  signBlock.push_back(Mov(Reg(30), x17));
+  signBlock.push_back(Branch(Constant(8)));
+
   RelocatableInst::UniquePtrVec insts;
-  insts.push_back(Ldr(x17, Offset(offsetof(Context, gprState.pacm))));
-  insts.push_back(Cbz(x17, Constant(40)));
-  insts.push_back(Mov(x17, Constant(0)));
-  insts.push_back(Str(x17, Offset(offsetof(Context, gprState.pacm))));
-  insts.push_back(Mov(x17, Reg(30)));
-  insts.push_back(Mov(x16, Reg(31)));
-  insts.push_back(Mov(x15, Constant(patch.metadata.address)));
-  insts.push_back(Pacm());
-  insts.push_back(std::move(signInst));
-  insts.push_back(Mov(Reg(30), x17));
-  insts.push_back(Branch(Constant(8)));
+  insts.push_back(Ldr(x16, Offset(offsetof(Context, ptrGlobalContext))));
+  insts.push_back(Ldr(x17, x16, offsetof(GlobalContext, gprState.pacm)));
+  insts.push_back(Cbz(x17, 4 + getUniquePtrVecSize(signBlock, *patch.llvmcpu)));
+  append(insts, std::move(signBlock));
   insts.push_back(NoReloc::unique(llvm::MCInst(inst)));
   return insts;
 }

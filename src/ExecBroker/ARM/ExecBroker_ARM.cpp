@@ -47,8 +47,8 @@ rword *ExecBroker::getReturnPoint(GPRState *gprState) const {
   return nullptr;
 }
 
-bool ExecBroker::transferExecution(rword addr, GPRState *gprState,
-                                   GlobalContext *globalCtx) {
+bool ExecBroker::transferExecution(rword addr, GlobalContext *globalCtx) {
+  GPRState *gprState = &(globalCtx->gprState);
   rword hook = 0;
 
   // Backup / Patch return address
@@ -62,19 +62,15 @@ bool ExecBroker::transferExecution(rword addr, GPRState *gprState,
       reinterpret_cast<void *>(ptr), hookedAddress, hook);
 
   // Write transfer state
-  transferBlock->getContext()->gprState = *gprState;
-  transferBlock->getContext()->hostState.ptrGlobalContext =
+  transferBlock->getContext()->ptrGlobalContext =
       reinterpret_cast<rword>(globalCtx);
-  transferBlock->getContext()->hostState.selector = addr;
-  transferBlock->getContext()->hostState.executeFlags = defaultExecuteFlags;
+  transferBlock->getContext()->selector = addr;
+  transferBlock->getContext()->executeFlags = defaultExecuteFlags;
   // Execute transfer
   QBDI_DEBUG("Transfering execution to 0x{:x} using transferBlock 0x{:x}", addr,
              reinterpret_cast<uintptr_t>(&*transferBlock));
 
   transferBlock->run();
-
-  // Read transfer result
-  *gprState = transferBlock->getContext()->gprState;
 
   // Restore original return
   QBDI_GPR_SET(gprState, REG_PC, hookedAddress);

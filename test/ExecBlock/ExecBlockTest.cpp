@@ -61,16 +61,13 @@ TEST_CASE_METHOD(ExecBlockTest, "ExecBlockTest-MultipleBasicBlock") {
   // Execute the two basic block and get the value of PC from the data block
   execBlock.selectSeq(block1.seqID, &globalCtx);
   execBlock.execute();
-  QBDI::rword pc1 =
-      QBDI_GPR_GET(&execBlock.getContext()->gprState, QBDI::REG_PC);
+  QBDI::rword pc1 = QBDI_GPR_GET(&globalCtx.gprState, QBDI::REG_PC);
   execBlock.selectSeq(block2.seqID, &globalCtx);
   execBlock.execute();
-  QBDI::rword pc2 =
-      QBDI_GPR_GET(&execBlock.getContext()->gprState, QBDI::REG_PC);
+  QBDI::rword pc2 = QBDI_GPR_GET(&globalCtx.gprState, QBDI::REG_PC);
   execBlock.selectSeq(block1.seqID, &globalCtx);
   execBlock.execute();
-  QBDI::rword pc3 =
-      QBDI_GPR_GET(&execBlock.getContext()->gprState, QBDI::REG_PC);
+  QBDI::rword pc3 = QBDI_GPR_GET(&globalCtx.gprState, QBDI::REG_PC);
   // block1 and block2 should have different PC values
   REQUIRE(pc1 != pc2);
   REQUIRE(pc1 == pc3);

@@ -54,16 +54,19 @@ void TempManager::generateSaveRestoreInstructions(
       if (i + 1 < usedRegisters.size() and
           shouldRestore(usedRegisters[i + 1]) and
           r.getID() + 1 == usedRegisters[i + 1].getID()) {
-        saveInst.push_back(
-            StoreDataBlockX2::unique(r, usedRegisters[i + 1], Offset(r)));
+        saveInst.push_back(StoreDataBlockX2::unique(
+            r, usedRegisters[i + 1], Offset::savedTemporaryRegister(r)));
         pairRegister.emplace_back(r, usedRegisters[i + 1]);
         i++;
       } else if (unrestoredReg.size() < unrestoredRegNum) {
-        append(saveInst, SaveReg(r, Offset(r)).genReloc(*patch.llvmcpu));
+        append(saveInst, SaveReg(r, Offset::savedTemporaryRegister(r))
+                             .genReloc(*patch.llvmcpu));
         unrestoredReg.push_back(r);
       } else {
-        append(saveInst, SaveReg(r, Offset(r)).genReloc(*patch.llvmcpu));
-        append(restoreInst, LoadReg(r, Offset(r)).genReloc(*patch.llvmcpu));
+        append(saveInst, SaveReg(r, Offset::savedTemporaryRegister(r))
+                             .genReloc(*patch.llvmcpu));
+        append(restoreInst, LoadReg(r, Offset::savedTemporaryRegister(r))
+                                .genReloc(*patch.llvmcpu));
       }
     }
   }
@@ -75,11 +78,12 @@ void TempManager::generateSaveRestoreInstructions(
         unrestoredReg.push_back(p.second);
       } else {
         append(restoreInst,
-               LoadReg(p.second, Offset(p.second)).genReloc(*patch.llvmcpu));
+               LoadReg(p.second, Offset::savedTemporaryRegister(p.second))
+                   .genReloc(*patch.llvmcpu));
       }
     } else {
-      restoreInst.push_back(
-          LoadDataBlockX2::unique(p.first, p.second, Offset(p.first)));
+      restoreInst.push_back(LoadDataBlockX2::unique(
+          p.first, p.second, Offset::savedTemporaryRegister(p.first)));
     }
   }
 }

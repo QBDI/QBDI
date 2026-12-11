@@ -186,7 +186,7 @@ TEST_CASE_METHOD(Instr_Test, "Instr_Test-LDREXTest") {
 
   FullContext inputState;
   initContext(inputState);
-  inputState.ctx.gprState.r11 = (QBDI::rword)&buffer;
+  inputState.globalCtx.gprState.r11 = (QBDI::rword)&buffer;
 
   vm.deleteAllInstrumentations();
   vm.addCodeCB(QBDI::PREINST, increment, (void *)&count1);

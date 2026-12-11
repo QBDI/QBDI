@@ -18,33 +18,41 @@
 #ifndef CONTEXT_X86_64_H
 #define CONTEXT_X86_64_H
 
+#include <stddef.h>
+
+#include "QBDI/Config.h"
 #include "QBDI/State.h"
 
 namespace QBDI {
 
-/*! X86_64 Host context.
+#ifdef QBDI_ARCH_X86_64
+constexpr rword numTemporaryRegisterContext =
+    offsetof(GPRState, rbp) / sizeof(rword);
+#else
+constexpr rword numTemporaryRegisterContext =
+    offsetof(GPRState, ebp) / sizeof(rword);
+#endif
+static_assert(numTemporaryRegisterContext == AVAILABLE_GPR);
+
+/*! X86_64 Execution context.
  */
-struct QBDI_ALIGNED(8) HostState {
-  rword sp;
-  rword fs;
-  rword gs;
+struct QBDI_ALIGNED(8) Context {
+  rword hostSp;
+  rword hostFs;
+  rword hostGs;
   rword selector;
   rword callback;
   rword data;
   rword origin;
   rword executeFlags;
   rword ptrGlobalContext;
-};
-
-/*! X86_64 Execution context.
- */
-struct QBDI_ALIGNED(8) Context {
-  GPRState gprState;
-  HostState hostState;
+  rword savedTemporaryRegister[numTemporaryRegisterContext];
+  rword savedPC;
 };
 
 struct GlobalContext {
-  FPRState fprState;
+  FPRState fprState{};
+  GPRState gprState{};
 };
 
 } // namespace QBDI

@@ -152,6 +152,36 @@ public:
   int getSize(const LLVMCPU &llvmcpu) const override;
 };
 
+class LoadGlobalOffset : public AutoClone<RelocatableInst, LoadGlobalOffset> {
+  RegLLVM reg;
+  RegLLVM base;
+  int64_t offset;
+
+public:
+  LoadGlobalOffset(RegLLVM reg, RegLLVM base, int64_t offset)
+      : AutoClone<RelocatableInst, LoadGlobalOffset>(), reg(reg), base(base),
+        offset(offset) {}
+
+  llvm::MCInst reloc(ExecBlock *execBlock, CPUMode cpumode) const override;
+
+  int getSize(const LLVMCPU &llvmcpu) const override;
+};
+
+class StoreGlobalOffset : public AutoClone<RelocatableInst, StoreGlobalOffset> {
+  RegLLVM reg;
+  RegLLVM base;
+  int64_t offset;
+
+public:
+  StoreGlobalOffset(RegLLVM reg, RegLLVM base, int64_t offset)
+      : AutoClone<RelocatableInst, StoreGlobalOffset>(), reg(reg), base(base),
+        offset(offset) {}
+
+  llvm::MCInst reloc(ExecBlock *execBlock, CPUMode cpumode) const override;
+
+  int getSize(const LLVMCPU &llvmcpu) const override;
+};
+
 class MovReg : public AutoClone<RelocatableInst, MovReg> {
   RegLLVM dst;
   RegLLVM src;

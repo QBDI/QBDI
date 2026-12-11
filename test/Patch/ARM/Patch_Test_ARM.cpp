@@ -88,6 +88,6 @@ TEST_CASE_METHOD(Patch_Test, "Patch_Test-LDREXTest") {
   uint8_t buffer[4096] = {0};
 
   initContext(inputState);
-  inputState.ctx.gprState.r11 = (QBDI::rword)&buffer;
+  inputState.globalCtx.gprState.r11 = (QBDI::rword)&buffer;
   comparedExec(LDREXTest_s, inputState, 4096);
 }

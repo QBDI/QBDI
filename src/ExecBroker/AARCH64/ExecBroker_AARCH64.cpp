@@ -50,8 +50,7 @@ void ExecBroker::initExecBrokerSequences(const LLVMCPUs &llvmCPUs) {
 
     // Prepare to Jump
     // 1. Store jumpAddress in LR
-    pLR.append(
-        Ldr(Reg(REG_LR), Offset(offsetof(Context, hostState.brokerAddr))));
+    pLR.append(Ldr(Reg(REG_LR), Offset(offsetof(Context, brokerAddr))));
 
     // 2. backup TPIDR and restore X28 and SR
     pLR.append(FullRegisterRestore(true).genReloc(llvmCPU));
@@ -103,7 +102,7 @@ void ExecBroker::initExecBrokerSequences(const LLVMCPUs &llvmCPUs) {
 
     // Prepare to Jump
     // 1. Store jumpAddress in X28
-    pX28.append(Ldr(Reg(28), Offset(offsetof(Context, hostState.brokerAddr))));
+    pX28.append(Ldr(Reg(28), Offset(offsetof(Context, brokerAddr))));
 
     // 2. Restore ScratchRegister
     pX28.append(FullRegisterRestore(false).genReloc(llvmCPU));
@@ -162,8 +161,8 @@ rword *ExecBroker::getReturnPoint(GPRState *gprState) const {
   return nullptr;
 }
 
-bool ExecBroker::transferExecution(rword addr, GPRState *gprState,
-                                   GlobalContext *globalCtx) {
+bool ExecBroker::transferExecution(rword addr, GlobalContext *globalCtx) {
+  GPRState *gprState = &(globalCtx->gprState);
 
   // Search all return address
   rword *ptr = getReturnPoint(gprState);
@@ -232,21 +231,17 @@ bool ExecBroker::transferExecution(rword addr, GPRState *gprState,
   }
 
   // Write transfer state
-  transferBlock->getContext()->gprState = *gprState;
-  transferBlock->getContext()->hostState.ptrGlobalContext =
+  transferBlock->getContext()->ptrGlobalContext =
       reinterpret_cast<rword>(globalCtx);
 
   // Set the jump address in hostate.brokerAddr
-  transferBlock->getContext()->hostState.brokerAddr = addr;
+  transferBlock->getContext()->brokerAddr = addr;
 
   // Execute transfer
   QBDI_DEBUG("Transfering execution to 0x{:x} using transferBlock 0x{:x}", addr,
              reinterpret_cast<uintptr_t>(&*transferBlock));
 
   transferBlock->run();
-
-  // Read transfer result
-  *gprState = transferBlock->getContext()->gprState;
 
   // Restore original return
   QBDI_GPR_SET(gprState, REG_PC, returnAddress);

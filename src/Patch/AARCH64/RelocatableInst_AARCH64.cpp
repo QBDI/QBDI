@@ -86,6 +86,26 @@ llvm::MCInst StoreDataBlock::reloc(ExecBlock *execBlock,
 
 int StoreDataBlock::getSize(const LLVMCPU &llvmcpu) const { return 4; }
 
+// LoadGlobalOffset
+// ================
+
+llvm::MCInst LoadGlobalOffset::reloc(ExecBlock *execBlock,
+                                     CPUMode cpumode) const {
+  return ldr(reg, base, offset);
+}
+
+int LoadGlobalOffset::getSize(const LLVMCPU &llvmcpu) const { return 4; }
+
+// StoreGlobalOffset
+// =================
+
+llvm::MCInst StoreGlobalOffset::reloc(ExecBlock *execBlock,
+                                      CPUMode cpumode) const {
+  return str(reg, base, offset);
+}
+
+int StoreGlobalOffset::getSize(const LLVMCPU &llvmcpu) const { return 4; }
+
 // MovReg
 // ======
 
@@ -157,7 +177,7 @@ llvm::MCInst EpilogueAddrRel::reloc(ExecBlock *execBlock,
 llvm::MCInst RestoreScratchRegister::reloc(ExecBlock *execBlock,
                                            CPUMode cpumode) const {
   RegLLVM sr = execBlock->getScratchRegisterInfo().writeScratchRegister;
-  return ldr(sr, sr, offsetof(Context, hostState.scratchRegisterValue));
+  return ldr(sr, sr, offsetof(Context, scratchRegisterValue));
 }
 
 // ResetScratchRegister

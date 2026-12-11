@@ -174,11 +174,13 @@ void ExecBlock::show() const {
     fprintf(stderr, "%s\n", disass.c_str());
   }
 
+  GlobalContext *globalCtx =
+      reinterpret_cast<GlobalContext *>(context->ptrGlobalContext);
   fprintf(stderr, "---- CONTEXT ----\n");
   for (i = 0; i < NUM_GPR; i++) {
     fprintf(stderr, "%s=0x%016" PRIRWORD " ",
             llvmcpu->getRegisterName(GPR_ID[i]),
-            QBDI_GPR_GET(&context->gprState, i));
+            QBDI_GPR_GET(&globalCtx->gprState, i));
     if (i % 4 == 0)
       fprintf(stderr, "\n");
   }
@@ -194,47 +196,42 @@ void ExecBlock::show() const {
 
 VMAction ExecBlock::execute() {
   QBDI_DEBUG("Executing ExecBlock 0x{:x} programmed with selector at 0x{:x}",
-             reinterpret_cast<uintptr_t>(this), context->hostState.selector);
+             reinterpret_cast<uintptr_t>(this), context->selector);
+  GlobalContext *globalCtx =
+      reinterpret_cast<GlobalContext *>(context->ptrGlobalContext);
 
   do {
-    context->hostState.callback = static_cast<rword>(0);
-    context->hostState.data = static_cast<rword>(0);
+    context->callback = static_cast<rword>(0);
+    context->data = static_cast<rword>(0);
 
     QBDI_DEBUG("Execution of ExecBlock 0x{:x} resumed at 0x{:x}",
-               reinterpret_cast<uintptr_t>(this), context->hostState.selector);
+               reinterpret_cast<uintptr_t>(this), context->selector);
     run();
 
-    if (context->hostState.callback != 0) {
-      currentInst = context->hostState.origin;
-      rword currentPC = QBDI_GPR_GET(&context->gprState, REG_PC);
+    if (context->callback != 0) {
+      currentInst = context->origin;
+      rword currentPC = QBDI_GPR_GET(&globalCtx->gprState, REG_PC);
 
       QBDI_DEBUG("Callback request by ExecBlock 0x{:x} for callback 0x{:x}",
-                 reinterpret_cast<uintptr_t>(this),
-                 context->hostState.callback);
+                 reinterpret_cast<uintptr_t>(this), context->callback);
       QBDI_REQUIRE(currentInst < instMetadata.size());
 
-      VMAction r =
-          (reinterpret_cast<InstCallback>(context->hostState.callback))(
-              vminstance, &context->gprState,
-              &reinterpret_cast<GlobalContext *>(
-                   context->hostState.ptrGlobalContext)
-                   ->fprState,
-              (void *)context->hostState.data);
+      VMAction r = (reinterpret_cast<InstCallback>(context->callback))(
+          vminstance, &globalCtx->gprState, &globalCtx->fprState,
+          (void *)context->data);
 
       switch (r) {
         case CONTINUE:
-          QBDI_DEBUG("Callback 0x{:x} returned CONTINUE",
-                     context->hostState.callback);
-          if (QBDI_GPR_GET(&context->gprState, REG_PC) != currentPC) {
+          QBDI_DEBUG("Callback 0x{:x} returned CONTINUE", context->callback);
+          if (QBDI_GPR_GET(&globalCtx->gprState, REG_PC) != currentPC) {
             QBDI_WARN(
                 "Callback returned CONTINUE but change PC: Ignore new value");
           }
           break;
         case SKIP_INST:
-          QBDI_DEBUG("Callback 0x{:x} returned SKIP_INST",
-                     context->hostState.callback);
+          QBDI_DEBUG("Callback 0x{:x} returned SKIP_INST", context->callback);
           if (currentPC == instMetadata[currentInst].address) {
-            rword setPC = QBDI_GPR_GET(&context->gprState, REG_PC);
+            rword setPC = QBDI_GPR_GET(&globalCtx->gprState, REG_PC);
             if (not instMetadata[currentInst].modifyPC) {
               // warn only if PC is changed and isn't the endAddress
               if (setPC != currentPC and
@@ -254,7 +251,7 @@ VMAction ExecBlock::execute() {
                     "infinite loop");
               }
             }
-            context->hostState.selector =
+            context->selector =
                 reinterpret_cast<rword>(codeBlock.base()) +
                 static_cast<rword>(instRegistry[currentInst].offsetSkip);
           } else {
@@ -263,10 +260,9 @@ VMAction ExecBlock::execute() {
           }
           break;
         case SKIP_PATCH:
-          QBDI_DEBUG("Callback 0x{:x} returned SKIP_PATCH",
-                     context->hostState.callback);
+          QBDI_DEBUG("Callback 0x{:x} returned SKIP_PATCH", context->callback);
           if (not instMetadata[currentInst].modifyPC and
-              QBDI_GPR_GET(&context->gprState, REG_PC) != currentPC) {
+              QBDI_GPR_GET(&globalCtx->gprState, REG_PC) != currentPC) {
             QBDI_WARN(
                 "Callback returned SKIP_PATCH but change PC: Ignore new value");
           }
@@ -283,27 +279,25 @@ VMAction ExecBlock::execute() {
               next_address |= 1;
             }
 #endif
-            QBDI_GPR_SET(&context->gprState, REG_PC, next_address);
+            QBDI_GPR_SET(&globalCtx->gprState, REG_PC, next_address);
             return BREAK_TO_VM;
           } else {
             // go to currentInst + 1
             currentInst += 1;
-            context->hostState.selector =
+            context->selector =
                 reinterpret_cast<rword>(codeBlock.base()) +
                 static_cast<rword>(instRegistry[currentInst].offset);
           }
           break;
         case BREAK_TO_VM:
-          QBDI_DEBUG("Callback 0x{:x} returned BREAK_TO_VM",
-                     context->hostState.callback);
+          QBDI_DEBUG("Callback 0x{:x} returned BREAK_TO_VM", context->callback);
           return BREAK_TO_VM;
         case STOP:
-          QBDI_DEBUG("Callback 0x{:x} returned STOP",
-                     context->hostState.callback);
+          QBDI_DEBUG("Callback 0x{:x} returned STOP", context->callback);
           return STOP;
       }
     }
-  } while (context->hostState.callback != 0);
+  } while (context->callback != 0);
   currentInst = seqRegistry[currentSeq].endInstID;
 
   return CONTINUE;

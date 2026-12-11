@@ -131,6 +131,30 @@ int StoreDataBlock::getSize(const LLVMCPU &llvmcpu) const {
   }
 }
 
+// LoadGlobalOffset
+// ================
+
+llvm::MCInst LoadGlobalOffset::reloc(ExecBlock *execBlock,
+                                     CPUMode cpumode) const {
+  return LoadRegOffset(reg, base, offset)->reloc(execBlock, cpumode);
+}
+
+int LoadGlobalOffset::getSize(const LLVMCPU &llvmcpu) const {
+  return LoadRegOffset(reg, base, offset)->getSize(llvmcpu);
+}
+
+// StoreGlobalOffset
+// =================
+
+llvm::MCInst StoreGlobalOffset::reloc(ExecBlock *execBlock,
+                                      CPUMode cpumode) const {
+  return SaveRegOffset(reg, base, offset)->reloc(execBlock, cpumode);
+}
+
+int StoreGlobalOffset::getSize(const LLVMCPU &llvmcpu) const {
+  return SaveRegOffset(reg, base, offset)->getSize(llvmcpu);
+}
+
 // MovReg
 // ======
 

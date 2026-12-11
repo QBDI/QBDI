@@ -15,6 +15,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+#include <cstdlib>
 #include <utility>
 
 #include "Engine/LLVMCPU.h"
@@ -117,6 +118,11 @@ void qbdi_setLogPriority(LogPriority priority) { logger.setPriority(priority); }
 void qbdi_setLogConsole() { logger.setConsoleLogger(); }
 
 void qbdi_setLogDefault() { logger.setDefaultLogger(); }
+
+[[noreturn]] void abortProcess() {
+  spdlog::shutdown();
+  abort();
+}
 
 // ====================================================
 
