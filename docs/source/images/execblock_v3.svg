@@ -9,9 +9,9 @@
    xmlns="http://www.w3.org/2000/svg"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
-   width="600"
+   width="1030"
    height="800"
-   viewBox="0 0 600 800.00001"
+   viewBox="0 0 1030 800.00001"
    id="svg2"
    version="1.1"
    inkscape:version="0.91 r13725"
@@ -191,7 +191,7 @@
        style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:4;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
        id="rect3346"
        width="349"
-       height="669"
+       height="659"
        x="150"
        y="352.36218" />
     <path
@@ -204,16 +204,16 @@
        style="fill:none;stroke:#000000;stroke-width:2;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
        id="rect4150"
        width="330"
-       height="39.999981"
+       height="110"
        x="159.5"
        y="761.36218" />
     <rect
        style="fill:none;stroke:#000000;stroke-width:2.18779802;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
        id="rect4152"
        width="329.9061"
-       height="59.906147"
+       height="100"
        x="159.54695"
-       y="951.36218" />
+       y="891.36218" />
     <rect
        style="fill:none;stroke:#000000;stroke-width:2;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
        id="rect4154"
@@ -273,25 +273,51 @@
     <text
        xml:space="preserve"
        style="font-style:normal;font-weight:normal;font-size:30px;line-height:125%;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
-       x="231.69482"
-       y="793.62781"
+       x="257.57031"
+       y="796.36218"
        id="text4172"
        sodipodi:linespacing="125%"><tspan
          sodipodi:role="line"
          id="tspan4174"
-         x="231.69482"
-         y="793.62781">FPR Context</tspan></text>
+         x="257.57031"
+         y="796.36218">Context</tspan></text>
+    <text
+       xml:space="preserve"
+       style="font-style:normal;font-weight:normal;font-size:20px;line-height:125%;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;text-align:center;text-anchor:middle;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       x="324.5"
+       y="831.36218"
+       id="text4172-selector"
+       sodipodi:linespacing="125%"><tspan
+         sodipodi:role="line"
+         x="324.5"
+         y="831.36218"
+         id="tspan4172-selector"><tspan
+           style="fill:#ff0000"
+           id="tspan4172-selector-red">Selector</tspan></tspan></text>
+    <text
+       xml:space="preserve"
+       style="font-style:normal;font-weight:normal;font-size:20px;line-height:125%;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;text-align:center;text-anchor:middle;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       x="324.5"
+       y="861.36218"
+       id="text4172-ptrglobal"
+       sodipodi:linespacing="125%"><tspan
+         sodipodi:role="line"
+         x="324.5"
+         y="861.36218"
+         id="tspan4172-ptrglobal"><tspan
+           style="fill:#ff0000"
+           id="tspan4172-ptrglobal-red">ptrGlobalContext</tspan></tspan></text>
     <text
        xml:space="preserve"
        style="font-style:normal;font-weight:normal;font-size:30px;line-height:125%;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
        x="257.21973"
-       y="992.49933"
+       y="951.36218"
        id="text4176"
        sodipodi:linespacing="125%"><tspan
          sodipodi:role="line"
          id="tspan4178"
          x="257.21973"
-         y="992.49933">Shadows</tspan></text>
+         y="951.36218">Shadows</tspan></text>
     <text
        xml:space="preserve"
        style="font-style:normal;font-weight:normal;font-size:30px;line-height:125%;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
@@ -340,42 +366,6 @@
          y="80.292969"
          id="tspan4194"
          style="text-align:center;text-anchor:middle">RW</tspan></text>
-    <rect
-       style="fill:none;stroke:#000000;stroke-width:2;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
-       id="rect4150-1"
-       width="330"
-       height="39.999981"
-       x="159.5"
-       y="811.36218" />
-    <text
-       xml:space="preserve"
-       style="font-style:normal;font-weight:normal;font-size:30px;line-height:125%;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
-       x="229.33643"
-       y="843.62781"
-       id="text4172-1"
-       sodipodi:linespacing="125%"><tspan
-         sodipodi:role="line"
-         id="tspan4174-1"
-         x="229.33643"
-         y="843.62781">GPR Context</tspan></text>
-    <rect
-       style="fill:none;stroke:#000000;stroke-width:2.79318547;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
-       id="rect4150-9"
-       width="329.20682"
-       height="78.206795"
-       x="159.89659"
-       y="861.75879" />
-    <text
-       xml:space="preserve"
-       style="font-style:normal;font-weight:normal;font-size:30px;line-height:125%;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
-       x="225.65967"
-       y="893.62781"
-       id="text4172-0"
-       sodipodi:linespacing="125%"><tspan
-         sodipodi:role="line"
-         id="tspan4174-4"
-         x="225.65967"
-         y="893.62781">Host Context</tspan></text>
     <text
        xml:space="preserve"
        style="font-style:normal;font-weight:normal;font-size:30px;line-height:125%;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;writing-mode:lr-tb;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
@@ -462,19 +452,64 @@
        id="path9880"
        inkscape:connector-curvature="0"
        sodipodi:nodetypes="ccc" />
+    <rect
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:4;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+       id="rect-globalcontext"
+       width="420"
+       height="190"
+       x="530"
+       y="725.36218" />
     <text
        xml:space="preserve"
-       style="font-style:normal;font-weight:normal;font-size:30px;line-height:125%;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;writing-mode:lr-tb;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
-       x="282.75684"
-       y="922.07898"
-       id="text3486-6-1"
+       style="font-style:normal;font-weight:normal;font-size:30px;line-height:125%;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;text-align:center;text-anchor:middle;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       x="740"
+       y="770.36218"
+       id="text-globalcontext-title"
        sodipodi:linespacing="125%"><tspan
          sodipodi:role="line"
-         id="tspan3488-9-2"
-         x="282.75684"
-         y="922.07898"
-         style="font-size:20px"><tspan
-           style="fill:#ff0000"
-           id="tspan3554-6">Selector</tspan></tspan></text>
+         x="740"
+         y="770.36218"
+         id="tspan-globalcontext-title">GlobalContext (shared)</tspan></text>
+    <rect
+       style="fill:none;stroke:#000000;stroke-width:2;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+       id="rect-globalcontext-gpr"
+       width="360"
+       height="40"
+       x="560"
+       y="800" />
+    <text
+       xml:space="preserve"
+       style="font-style:normal;font-weight:normal;font-size:24px;line-height:125%;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;text-align:center;text-anchor:middle;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       x="740"
+       y="827"
+       id="text-globalcontext-gpr"
+       sodipodi:linespacing="125%"><tspan
+         sodipodi:role="line"
+         x="740"
+         y="827"
+         id="tspan-globalcontext-gpr">GPR State</tspan></text>
+    <rect
+       style="fill:none;stroke:#000000;stroke-width:2;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+       id="rect-globalcontext-fpr"
+       width="360"
+       height="40"
+       x="560"
+       y="850" />
+    <text
+       xml:space="preserve"
+       style="font-style:normal;font-weight:normal;font-size:24px;line-height:125%;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;text-align:center;text-anchor:middle;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       x="740"
+       y="877"
+       id="text-globalcontext-fpr"
+       sodipodi:linespacing="125%"><tspan
+         sodipodi:role="line"
+         x="740"
+         y="877"
+         id="tspan-globalcontext-fpr">FPR State</tspan></text>
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#ff0000;stroke-width:3;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:8,6;stroke-opacity:1;marker-end:url(#Arrow1Send)"
+       d="m 489.5,857.36218 40.5,-57"
+       id="path-globalcontext-arrow"
+       inkscape:connector-curvature="0" />
   </g>
 </svg>

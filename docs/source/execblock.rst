@@ -45,13 +45,15 @@ block and has read and execute permissions (RX) and the second one is called the
 read and write permissions (RW).  The code block contains a prologue, responsible for the host to
 guest context switching, followed by the code of the translated basic block and finally the
 epilogue responsible for the guest to host switching. Both the prologue and the epilogue use the
-beginning of the data block to store the context data. The context is split in three parts: the
-GPR context, the FPR context and the host context. The GPR and FPR context are straightforward
-and documented in the API itself as the GPRState and FPRState (see the State Management part of the
-API). The host context is used to store host data and a memory pointer called the selector. The
-selector is used by the prologue to determine on which basic block to jump next. The remaining
-space in the data block is used for shadows which can be used to store any data needed by the
-patching or instrumentation process.
+beginning of the data block to store the host context: host data and a memory pointer called the
+selector, along with a pointer to the GlobalContext. The selector is used by the prologue to
+determine on which basic block to jump next. The remaining space in the data block is used for
+shadows which can be used to store any data needed by the patching or instrumentation process.
+
+The GPR and FPR context are not stored in the ExecBlock's data block. They live in a single
+GlobalContext, owned by the Engine and shared by every ExecBlock, which each ExecBlock reaches
+through the pointer stored in its own host context. This allows the guest register state to
+survive a switch between ExecBlocks.
 
 .. image:: images/execblock_v3.svg
 
