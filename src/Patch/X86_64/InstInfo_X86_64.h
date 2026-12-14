@@ -18,6 +18,8 @@
 #ifndef INSTINFO_X86_64_H
 #define INSTINFO_X86_64_H
 
+#include <stdint.h>
+
 namespace llvm {
 class MCInst;
 class MCInstrDesc;
@@ -33,8 +35,6 @@ bool isMinSizeRead(const llvm::MCInst &inst);
 
 bool isMinSizeWrite(const llvm::MCInst &inst);
 
-bool isDoubleRead(const llvm::MCInst &inst);
-
 // does the instruction may change the value of register used to address a
 // strore
 bool mayChangeWriteAddr(const llvm::MCInst &inst,
@@ -43,6 +43,24 @@ bool mayChangeWriteAddr(const llvm::MCInst &inst,
 bool hasREPPrefix(const llvm::MCInst &instr);
 
 bool implicitDSIAccess(const llvm::MCInst &inst, const llvm::MCInstrDesc &desc);
+
+enum class SpecialMemoryHandler : uint8_t {
+  None = 0,
+  DoubleRead,
+  GATHERInst,
+};
+
+SpecialMemoryHandler needSpecialMemoryHandler(const llvm::MCInst &inst);
+
+struct GatherInfo {
+  unsigned lanes;
+  unsigned indexSize;
+  unsigned laneValueSize;
+};
+
+// Must only be called on an instruction for which needSpecialMemoryHandler
+// returns SpecialMemoryHandler::GATHERInst
+GatherInfo getGatherInfo(const llvm::MCInst &inst);
 
 } // namespace QBDI
 

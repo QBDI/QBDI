@@ -72,6 +72,23 @@ public:
   int getSize(const LLVMCPU &llvmcpu) const override;
 };
 
+class StoreShadowGather : public AutoClone<RelocatableInst, StoreShadowGather> {
+  RegLLVM reg;
+  uint16_t tag;
+  unsigned size;
+
+public:
+  StoreShadowGather(RegLLVM reg, Shadow tag, unsigned size)
+      : AutoClone<RelocatableInst, StoreShadowGather>(), reg(reg),
+        tag(tag.getTag()), size(size) {}
+
+  // Store a vector register (8, 16 or 32 bytes) in one or more new shadows
+  // with the given tag
+  llvm::MCInst reloc(ExecBlock *execBlock, CPUMode cpumode) const override;
+
+  int getSize(const LLVMCPU &llvmcpu) const override;
+};
+
 class DataBlockRel : public AutoClone<RelocatableInst, DataBlockRel> {
   llvm::MCInst inst;
   unsigned int opn;

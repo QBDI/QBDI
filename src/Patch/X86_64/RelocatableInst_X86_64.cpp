@@ -88,6 +88,44 @@ int StoreShadow::getSize(const LLVMCPU &llvmcpu) const {
   }
 }
 
+// StoreShadowGather
+// =================
+
+llvm::MCInst StoreShadowGather::reloc(ExecBlock *execBlock,
+                                      CPUMode cpumode) const {
+  unsigned nbShadow = size / sizeof(rword);
+  uint16_t firstId = execBlock->newShadow(tag);
+  for (unsigned i = 1; i < nbShadow; i++) {
+    execBlock->newShadow();
+  }
+  unsigned int shadowOffset = execBlock->getShadowOffset(firstId);
+
+  rword disp;
+  if constexpr (is_x86_64) {
+    disp = execBlock->getDataBlockOffset() + shadowOffset - 8;
+  } else {
+    disp = execBlock->getDataBlockBase() + shadowOffset;
+  }
+
+  RegLLVM base = 0;
+  RegLLVM seg = 0;
+  if constexpr (is_x86_64) {
+    base = Reg(REG_PC);
+  }
+
+  switch (size) {
+    case 8:
+      return vmovpqi2qimr(base, 1, 0, disp, seg, reg);
+    case 16:
+      return vmovdqumr(base, 1, 0, disp, seg, reg);
+    case 32:
+    default:
+      return vmovdquymr(base, 1, 0, disp, seg, reg);
+  }
+}
+
+int StoreShadowGather::getSize(const LLVMCPU &llvmcpu) const { return 8; }
+
 // LoadDataBlock
 // =============
 

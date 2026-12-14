@@ -2071,6 +2071,7 @@ constexpr unsigned READ_64[] = {
     llvm::X86::VFNMSUBSD4mr_Int,
     llvm::X86::VFNMSUBSD4rm,
     llvm::X86::VFNMSUBSD4rm_Int,
+    llvm::X86::VGATHERQPSrm,
     llvm::X86::VMAXCSDZrm,
     llvm::X86::VMAXSDZrm,
     llvm::X86::VMAXSDZrm_Int,
@@ -2103,6 +2104,7 @@ constexpr unsigned READ_64[] = {
     llvm::X86::VP2INTERSECTQZrmb,
     llvm::X86::VPBROADCASTQYrm,
     llvm::X86::VPBROADCASTQrm,
+    llvm::X86::VPGATHERQDrm,
     llvm::X86::VPINSRQrmi,
     llvm::X86::VPMOVSXBDYrm,
     llvm::X86::VPMOVSXBWrm,
@@ -2451,6 +2453,10 @@ constexpr unsigned READ_128[] = {
     llvm::X86::VFNMSUBPD4rm,
     llvm::X86::VFNMSUBPS4mr,
     llvm::X86::VFNMSUBPS4rm,
+    llvm::X86::VGATHERDPDrm,
+    llvm::X86::VGATHERDPSrm,
+    llvm::X86::VGATHERQPDrm,
+    llvm::X86::VGATHERQPSYrm,
     llvm::X86::VGF2P8AFFINEINVQBrmi,
     llvm::X86::VGF2P8AFFINEQBrmi,
     llvm::X86::VGF2P8MULBrm,
@@ -2548,6 +2554,10 @@ constexpr unsigned READ_128[] = {
     llvm::X86::VPERMILPDrm,
     llvm::X86::VPERMILPSmi,
     llvm::X86::VPERMILPSrm,
+    llvm::X86::VPGATHERDDrm,
+    llvm::X86::VPGATHERDQrm,
+    llvm::X86::VPGATHERQDYrm,
+    llvm::X86::VPGATHERQQrm,
     llvm::X86::VPHADDDrm,
     llvm::X86::VPHADDSWrm,
     llvm::X86::VPHADDWrm,
@@ -2772,6 +2782,9 @@ constexpr unsigned READ_256[] = {
     llvm::X86::VFNMSUBPD4Yrm,
     llvm::X86::VFNMSUBPS4Ymr,
     llvm::X86::VFNMSUBPS4Yrm,
+    llvm::X86::VGATHERDPDYrm,
+    llvm::X86::VGATHERDPSYrm,
+    llvm::X86::VGATHERQPDYrm,
     llvm::X86::VGF2P8AFFINEINVQBYrmi,
     llvm::X86::VGF2P8AFFINEQBYrmi,
     llvm::X86::VGF2P8MULBYrm,
@@ -2868,6 +2881,9 @@ constexpr unsigned READ_256[] = {
     llvm::X86::VPERMPDYmi,
     llvm::X86::VPERMPSYrm,
     llvm::X86::VPERMQYmi,
+    llvm::X86::VPGATHERDDYrm,
+    llvm::X86::VPGATHERDQYrm,
+    llvm::X86::VPGATHERQQYrm,
     llvm::X86::VPHADDDYrm,
     llvm::X86::VPHADDSWYrm,
     llvm::X86::VPHADDWYrm,
@@ -4404,18 +4420,6 @@ unsigned getImmediateSize(const llvm::MCInst &inst, const LLVMCPU &llvmcpu) {
   return llvm::X86II::getSizeOfImm(desc.TSFlags);
 }
 
-bool isDoubleRead(const llvm::MCInst &inst) {
-  switch (inst.getOpcode()) {
-    case llvm::X86::CMPSB:
-    case llvm::X86::CMPSL:
-    case llvm::X86::CMPSQ:
-    case llvm::X86::CMPSW:
-      return true;
-    default:
-      return false;
-  }
-}
-
 bool mayChangeWriteAddr(const llvm::MCInst &inst,
                         const llvm::MCInstrDesc &desc) {
 
@@ -4489,22 +4493,6 @@ bool unsupportedRead(const llvm::MCInst &inst) {
     case llvm::X86::TILELOADDT1:
     case llvm::X86::TILELOADDT1_EVEX:
     case llvm::X86::TILELOADD_EVEX:
-    case llvm::X86::VGATHERDPDYrm:
-    case llvm::X86::VGATHERDPDrm:
-    case llvm::X86::VGATHERDPSYrm:
-    case llvm::X86::VGATHERDPSrm:
-    case llvm::X86::VGATHERQPDYrm:
-    case llvm::X86::VGATHERQPDrm:
-    case llvm::X86::VGATHERQPSYrm:
-    case llvm::X86::VGATHERQPSrm:
-    case llvm::X86::VPGATHERDDYrm:
-    case llvm::X86::VPGATHERDDrm:
-    case llvm::X86::VPGATHERDQYrm:
-    case llvm::X86::VPGATHERDQrm:
-    case llvm::X86::VPGATHERQDYrm:
-    case llvm::X86::VPGATHERQDrm:
-    case llvm::X86::VPGATHERQQYrm:
-    case llvm::X86::VPGATHERQQrm:
       return true;
     default:
       return false;
@@ -4522,6 +4510,67 @@ bool unsupportedWrite(const llvm::MCInst &inst) {
 }
 
 bool variadicOpsIsWrite(const llvm::MCInst &inst) { return false; }
+
+SpecialMemoryHandler needSpecialMemoryHandler(const llvm::MCInst &inst) {
+  switch (inst.getOpcode()) {
+    case llvm::X86::CMPSB:
+    case llvm::X86::CMPSL:
+    case llvm::X86::CMPSQ:
+    case llvm::X86::CMPSW:
+      return SpecialMemoryHandler::DoubleRead;
+    case llvm::X86::VGATHERDPDYrm:
+    case llvm::X86::VGATHERDPDrm:
+    case llvm::X86::VGATHERDPSYrm:
+    case llvm::X86::VGATHERDPSrm:
+    case llvm::X86::VGATHERQPDYrm:
+    case llvm::X86::VGATHERQPDrm:
+    case llvm::X86::VGATHERQPSYrm:
+    case llvm::X86::VGATHERQPSrm:
+    case llvm::X86::VPGATHERDDYrm:
+    case llvm::X86::VPGATHERDDrm:
+    case llvm::X86::VPGATHERDQYrm:
+    case llvm::X86::VPGATHERDQrm:
+    case llvm::X86::VPGATHERQDYrm:
+    case llvm::X86::VPGATHERQDrm:
+    case llvm::X86::VPGATHERQQYrm:
+    case llvm::X86::VPGATHERQQrm:
+      return SpecialMemoryHandler::GATHERInst;
+    default:
+      return SpecialMemoryHandler::None;
+  }
+}
+
+GatherInfo getGatherInfo(const llvm::MCInst &inst) {
+  switch (inst.getOpcode()) {
+    case llvm::X86::VPGATHERDDrm:
+    case llvm::X86::VGATHERDPSrm:
+      return {4, 4, 4};
+    case llvm::X86::VPGATHERDDYrm:
+    case llvm::X86::VGATHERDPSYrm:
+      return {8, 4, 4};
+    case llvm::X86::VPGATHERDQrm:
+    case llvm::X86::VGATHERDPDrm:
+      return {2, 4, 8};
+    case llvm::X86::VPGATHERDQYrm:
+    case llvm::X86::VGATHERDPDYrm:
+      return {4, 4, 8};
+    case llvm::X86::VPGATHERQDrm:
+    case llvm::X86::VGATHERQPSrm:
+      return {2, 8, 4};
+    case llvm::X86::VPGATHERQDYrm:
+    case llvm::X86::VGATHERQPSYrm:
+      return {4, 8, 4};
+    case llvm::X86::VPGATHERQQrm:
+    case llvm::X86::VGATHERQPDrm:
+      return {2, 8, 8};
+    case llvm::X86::VPGATHERQQYrm:
+    case llvm::X86::VGATHERQPDYrm:
+      return {4, 8, 8};
+    default:
+      QBDI_ERROR("Not a gather instruction {:x}", inst.getOpcode());
+      return {0, 0, 0};
+  }
+}
 
 unsigned getInstSize(const llvm::MCInst &inst, const LLVMCPU &llvmcpu) {
   return llvmcpu.getMCInstSize(inst);
