@@ -121,8 +121,9 @@ ExecBlock::ExecBlock(
   }
   // JIT prologue and epilogue
   codeBlockPosition = codeBlock.allocatedSize() - epilogueSize;
-  QBDI_REQUIRE_ABORT(applyRelocatedInst(*execBlockEpilogue, nullptr, llvmcpu),
-                     "Fail to write Epilogue");
+  QBDI_REQUIRE_ABORT(
+      applyRelocatedInst(*execBlockEpilogue, nullptr, llvmcpu, 0, 0),
+      "Fail to write Epilogue");
   QBDI_REQUIRE_ABORT(codeBlockPosition == codeBlock.allocatedSize(),
                      "Wrong Epilogue Size");
 
@@ -130,8 +131,9 @@ ExecBlock::ExecBlock(
   // forbid overwrite of the epilogue
   codeBlockMaxSize = codeBlock.allocatedSize() - epilogueSize;
 
-  QBDI_REQUIRE_ABORT(applyRelocatedInst(*execBlockPrologue, nullptr, llvmcpu),
-                     "Fail to write Prologue");
+  QBDI_REQUIRE_ABORT(
+      applyRelocatedInst(*execBlockPrologue, nullptr, llvmcpu, 0, 0),
+      "Fail to write Prologue");
 }
 
 ExecBlock::~ExecBlock() {
@@ -322,7 +324,12 @@ bool ExecBlock::writeCodeByte(const llvm::ArrayRef<char> &array) {
 
 bool ExecBlock::applyRelocatedInst(
     const std::vector<std::unique_ptr<RelocatableInst>> &reloc,
-    std::vector<TagInfo> *tags, const LLVMCPU &llvmcpu, unsigned limit) {
+    std::vector<TagInfo> *tags, const LLVMCPU &llvmcpu, unsigned codeLimit,
+    unsigned shadowLimit) {
+
+  static_assert(sizeof(Context) % sizeof(rword) == 0);
+  const unsigned shadowCapacity =
+      (dataBlock.allocatedSize() - sizeof(Context)) / sizeof(rword);
 
   for (const RelocatableInst::UniquePtr &inst : reloc) {
     if (inst->getTag() != RelocatableInstTag::RelocInst) {
@@ -347,7 +354,8 @@ bool ExecBlock::applyRelocatedInst(
       }
 #endif
 
-      if ((codeBlockMaxSize - codeBlockPosition < stream.size() + limit) or
+      if ((codeBlockMaxSize - codeBlockPosition < stream.size() + codeLimit) or
+          (shadowCapacity < static_cast<unsigned>(shadowIdx) + shadowLimit) or
           (not writeCodeByte(stream))) {
         QBDI_DEBUG("Not enough space left: rollback");
         return false;
@@ -477,12 +485,12 @@ ExecBlock::writeSequence(std::vector<Patch>::const_iterator seqIt,
         reinterpret_cast<uintptr_t>(this));
     RelocatableInst::UniquePtrVec terminator =
         getTerminator(llvmcpu, instMetadata.back().endAddress());
-    QBDI_REQUIRE_ABORT(applyRelocatedInst(terminator, nullptr, llvmcpu),
+    QBDI_REQUIRE_ABORT(applyRelocatedInst(terminator, nullptr, llvmcpu, 0, 0),
                        "Fail to write Terminator");
   }
   // JIT the jump to epilogue
   RelocatableInst::UniquePtrVec jmpEpilogue = JmpEpilogue().genReloc(llvmcpu);
-  QBDI_REQUIRE_ABORT(applyRelocatedInst(jmpEpilogue, nullptr, llvmcpu),
+  QBDI_REQUIRE_ABORT(applyRelocatedInst(jmpEpilogue, nullptr, llvmcpu, 0, 0),
                      "Fail to write jmpEpilogue");
   // change the flag of the basicblock
   if (llvmcpu.hasOptions(Options::OPT_DISABLE_FPR)) {
@@ -535,9 +543,6 @@ void ExecBlock::makeRW() {
 
 uint16_t ExecBlock::newShadow(uint16_t tag) {
   uint16_t id = shadowIdx++;
-  QBDI_REQUIRE_ABORT(id * sizeof(rword) <
-                         dataBlock.allocatedSize() - sizeof(Context),
-                     "Shadow allocation fail");
   if (tag != ShadowReservedTag::Untagged) {
     QBDI_DEBUG("Registering new tagged shadow {} for instID {} wih tag {:x}",
                id, getNextInstID(), tag);
@@ -558,24 +563,24 @@ uint16_t ExecBlock::getLastShadow(uint16_t tag) {
 }
 
 void ExecBlock::setShadow(uint16_t id, rword v) {
-  QBDI_REQUIRE_ABORT(id * sizeof(rword) <
-                         dataBlock.allocatedSize() - sizeof(Context),
-                     "Invalid shadow ID");
+  static_assert(sizeof(Context) % sizeof(rword) == 0);
+  if (id * sizeof(rword) >= dataBlock.allocatedSize() - sizeof(Context)) {
+    QBDI_DEBUG("Skip set shadow {} to 0x{:x}: shadow pool overflow", id, v);
+    return;
+  }
   QBDI_DEBUG("Set shadow {} to 0x{:x}", id, v);
   shadows[id] = v;
 }
 
 rword ExecBlock::getShadow(uint16_t id) const {
-  QBDI_REQUIRE_ABORT(id * sizeof(rword) <
-                         dataBlock.allocatedSize() - sizeof(Context),
-                     "Invalid shadow ID");
+  if (id * sizeof(rword) >= dataBlock.allocatedSize() - sizeof(Context)) {
+    return 0;
+  }
   return shadows[id];
 }
 
 rword ExecBlock::getShadowOffset(uint16_t id) const {
-  rword offset = sizeof(Context) + id * sizeof(rword);
-  QBDI_REQUIRE_ABORT(offset < dataBlock.allocatedSize(), "Invalid shadow ID");
-  return offset;
+  return sizeof(Context) + id * sizeof(rword);
 }
 
 uint16_t ExecBlock::getInstID(rword address, CPUMode cpuMode) const {
