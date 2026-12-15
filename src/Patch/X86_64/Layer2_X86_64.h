@@ -59,6 +59,23 @@ llvm::MCInst mov64ri32(RegLLVM reg, rword imm);
 llvm::MCInst mov64mr(RegLLVM base, rword scale, RegLLVM offset,
                      rword displacement, RegLLVM seg, RegLLVM src);
 
+llvm::MCInst vmovpqi2qimr(RegLLVM base, rword scale, RegLLVM offset,
+                          rword displacement, RegLLVM seg, RegLLVM src);
+
+llvm::MCInst vmovdqumr(RegLLVM base, rword scale, RegLLVM offset,
+                       rword displacement, RegLLVM seg, RegLLVM src);
+
+llvm::MCInst vmovdquymr(RegLLVM base, rword scale, RegLLVM offset,
+                        rword displacement, RegLLVM seg, RegLLVM src);
+
+llvm::MCInst vmovmskpsrr(RegLLVM dst, RegLLVM src);
+
+llvm::MCInst vmovmskpsyrr(RegLLVM dst, RegLLVM src);
+
+llvm::MCInst vmovmskpdrr(RegLLVM dst, RegLLVM src);
+
+llvm::MCInst vmovmskpdyrr(RegLLVM dst, RegLLVM src);
+
 llvm::MCInst mov64rm(RegLLVM dst, RegLLVM base, rword scale, RegLLVM offset,
                      rword displacement, RegLLVM seg);
 

@@ -36,6 +36,7 @@ extern void qbdi_runCodeBlock(void *codeBlock,
 namespace QBDI {
 
 static const uint32_t MINIMAL_BLOCK_SIZE = 0x18;
+static const uint32_t MINIMAL_SHADOW_RESERVE = 1;
 
 void ExecBlock::selectSeq(uint16_t seqID, GlobalContext *globalCtx) {
   QBDI_REQUIRE(seqID < seqRegistry.size());
@@ -157,15 +158,16 @@ bool ExecBlock::writePatch(std::vector<Patch>::const_iterator seqCurrent,
     if (not applyRelocatedInst(
             changeScratchRegister(llvmcpu, backupSR.thumbScratchRegister,
                                   srInfo.thumbScratchRegister),
-            &tagRegistry, llvmcpu, MINIMAL_BLOCK_SIZE)) {
+            &tagRegistry, llvmcpu, MINIMAL_BLOCK_SIZE,
+            MINIMAL_SHADOW_RESERVE)) {
       QBDI_DEBUG("Not enough space left: rollback");
       srInfo = backupSR;
       return false;
     }
   }
 
-  if (not applyRelocatedInst(p.insts, &tagRegistry, llvmcpu,
-                             MINIMAL_BLOCK_SIZE)) {
+  if (not applyRelocatedInst(p.insts, &tagRegistry, llvmcpu, MINIMAL_BLOCK_SIZE,
+                             MINIMAL_SHADOW_RESERVE)) {
     QBDI_DEBUG("Not enough space left: rollback");
     srInfo = backupSR;
     return false;

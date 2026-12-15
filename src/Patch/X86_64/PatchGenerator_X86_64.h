@@ -198,6 +198,50 @@ public:
   generate(const Patch &patch, TempManager &temp_manager) const override;
 };
 
+class SaveGatherOperand : public AutoClone<PatchGenerator, SaveGatherOperand> {
+
+  Shadow shadow;
+
+public:
+  /*! Save the index register of a gather instruction in one or more new
+   * shadows. The operand position and the number of bytes to save (8, 16
+   * or 32) are resolved from the current instruction.
+   *
+   * @param[in] shadow   The shadow (tag) used to store the value. One new
+   *                     shadow is reserved for every 8 (resp. 4) bytes on
+   *                     X86_64 (resp. X86).
+   */
+  SaveGatherOperand(Shadow shadow) : shadow(shadow) {}
+
+  /*! Output:
+   *
+   * VMOVPQI2QImr / VMOVDQUmr / VMOVDQUYmr MEM[DataBlock[shadow]], index
+   */
+  std::vector<std::unique_ptr<RelocatableInst>>
+  generate(const Patch &patch, TempManager &temp_manager) const override;
+};
+
+class GetGatherMask : public AutoClone<PatchGenerator, GetGatherMask> {
+
+  Temp temp;
+
+public:
+  /*! Extract the per-lane mask of a gather instruction as a bitmask (bit i
+   * set if lane i is active) and copy it in a temporary. The mask register
+   * is read-only, this does not modify it.
+   *
+   * @param[in] temp   A temporary where the bitmask will be copied.
+   */
+  GetGatherMask(Temp temp) : temp(temp) {}
+
+  /*! Output:
+   *
+   * VMOVMSKPS/VMOVMSKPSY/VMOVMSKPD/VMOVMSKPDY REG32 temp, mask
+   */
+  std::vector<std::unique_ptr<RelocatableInst>>
+  generate(const Patch &patch, TempManager &temp_manager) const override;
+};
+
 class GetWriteAddress : public AutoClone<PatchGenerator, GetWriteAddress> {
 
   Temp temp;

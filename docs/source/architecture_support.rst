@@ -211,10 +211,10 @@ If one of these features become well used, it may be integrated to QBDI to a fut
 version.
 
 The memory access information is provided for most of general and SIMD instructions.
-The information is missing for:
-
-- The instructions included in an unsupported feature
-- VGATHER* and VPGATHER* instructions of AVX2.
+The information is missing for instructions included in an unsupported feature.
+However, for some instructions, the value may not be provided, especially when
+the size of the access is greater than 8 bytes (included conditionnal access,
+like VGATHER* and VPGATHER* instructions).
 
 Instruction Coverage
 ^^^^^^^^^^^^^^^^^^^^

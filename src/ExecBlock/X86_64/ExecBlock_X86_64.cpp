@@ -42,6 +42,7 @@ extern void qbdi_runCodeBlock(void *codeBlock,
 #endif
 
 static const uint32_t MINIMAL_BLOCK_SIZE = 64;
+static const uint32_t MINIMAL_SHADOW_RESERVE = 0;
 
 namespace QBDI {
 
@@ -106,8 +107,8 @@ bool ExecBlock::writePatch(std::vector<Patch>::const_iterator seqCurrent,
     return false;
   }
 
-  if (not applyRelocatedInst(p.insts, &tagRegistry, llvmcpu,
-                             MINIMAL_BLOCK_SIZE)) {
+  if (not applyRelocatedInst(p.insts, &tagRegistry, llvmcpu, MINIMAL_BLOCK_SIZE,
+                             MINIMAL_SHADOW_RESERVE)) {
     QBDI_DEBUG("Not enough space left: rollback");
     return false;
   }

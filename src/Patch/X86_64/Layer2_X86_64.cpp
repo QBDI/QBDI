@@ -166,6 +166,91 @@ llvm::MCInst mov64mr(RegLLVM base, rword scale, RegLLVM offset,
   return inst;
 }
 
+llvm::MCInst vmovpqi2qimr(RegLLVM base, rword scale, RegLLVM offset,
+                          rword displacement, RegLLVM seg, RegLLVM src) {
+  llvm::MCInst inst;
+
+  inst.setOpcode(llvm::X86::VMOVPQI2QImr);
+  inst.addOperand(llvm::MCOperand::createReg(base.getValue()));
+  inst.addOperand(llvm::MCOperand::createImm(scale));
+  inst.addOperand(llvm::MCOperand::createReg(offset.getValue()));
+  inst.addOperand(llvm::MCOperand::createImm(displacement));
+  inst.addOperand(llvm::MCOperand::createReg(seg.getValue()));
+  inst.addOperand(llvm::MCOperand::createReg(src.getValue()));
+
+  return inst;
+}
+
+llvm::MCInst vmovdqumr(RegLLVM base, rword scale, RegLLVM offset,
+                       rword displacement, RegLLVM seg, RegLLVM src) {
+  llvm::MCInst inst;
+
+  inst.setOpcode(llvm::X86::VMOVDQUmr);
+  inst.addOperand(llvm::MCOperand::createReg(base.getValue()));
+  inst.addOperand(llvm::MCOperand::createImm(scale));
+  inst.addOperand(llvm::MCOperand::createReg(offset.getValue()));
+  inst.addOperand(llvm::MCOperand::createImm(displacement));
+  inst.addOperand(llvm::MCOperand::createReg(seg.getValue()));
+  inst.addOperand(llvm::MCOperand::createReg(src.getValue()));
+
+  return inst;
+}
+
+llvm::MCInst vmovdquymr(RegLLVM base, rword scale, RegLLVM offset,
+                        rword displacement, RegLLVM seg, RegLLVM src) {
+  llvm::MCInst inst;
+
+  inst.setOpcode(llvm::X86::VMOVDQUYmr);
+  inst.addOperand(llvm::MCOperand::createReg(base.getValue()));
+  inst.addOperand(llvm::MCOperand::createImm(scale));
+  inst.addOperand(llvm::MCOperand::createReg(offset.getValue()));
+  inst.addOperand(llvm::MCOperand::createImm(displacement));
+  inst.addOperand(llvm::MCOperand::createReg(seg.getValue()));
+  inst.addOperand(llvm::MCOperand::createReg(src.getValue()));
+
+  return inst;
+}
+
+llvm::MCInst vmovmskpsrr(RegLLVM dst, RegLLVM src) {
+  llvm::MCInst inst;
+
+  inst.setOpcode(llvm::X86::VMOVMSKPSrr);
+  inst.addOperand(llvm::MCOperand::createReg(dst.getValue()));
+  inst.addOperand(llvm::MCOperand::createReg(src.getValue()));
+
+  return inst;
+}
+
+llvm::MCInst vmovmskpsyrr(RegLLVM dst, RegLLVM src) {
+  llvm::MCInst inst;
+
+  inst.setOpcode(llvm::X86::VMOVMSKPSYrr);
+  inst.addOperand(llvm::MCOperand::createReg(dst.getValue()));
+  inst.addOperand(llvm::MCOperand::createReg(src.getValue()));
+
+  return inst;
+}
+
+llvm::MCInst vmovmskpdrr(RegLLVM dst, RegLLVM src) {
+  llvm::MCInst inst;
+
+  inst.setOpcode(llvm::X86::VMOVMSKPDrr);
+  inst.addOperand(llvm::MCOperand::createReg(dst.getValue()));
+  inst.addOperand(llvm::MCOperand::createReg(src.getValue()));
+
+  return inst;
+}
+
+llvm::MCInst vmovmskpdyrr(RegLLVM dst, RegLLVM src) {
+  llvm::MCInst inst;
+
+  inst.setOpcode(llvm::X86::VMOVMSKPDYrr);
+  inst.addOperand(llvm::MCOperand::createReg(dst.getValue()));
+  inst.addOperand(llvm::MCOperand::createReg(src.getValue()));
+
+  return inst;
+}
+
 llvm::MCInst mov64rm(RegLLVM dst, RegLLVM base, rword scale, RegLLVM offset,
                      rword displacement, RegLLVM seg) {
   llvm::MCInst inst;

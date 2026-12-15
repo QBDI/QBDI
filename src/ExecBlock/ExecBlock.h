@@ -157,7 +157,7 @@ private:
   bool
   applyRelocatedInst(const std::vector<std::unique_ptr<RelocatableInst>> &reloc,
                      std::vector<TagInfo> *tags, const LLVMCPU &llvmcpu,
-                     unsigned limit = 0);
+                     unsigned codeLimit, unsigned shadowLimit);
 
   void finalizeScratchRegisterForPatch();
 

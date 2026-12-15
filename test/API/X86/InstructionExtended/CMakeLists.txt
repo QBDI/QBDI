@@ -41,6 +41,8 @@ target_sources(
           "${CMAKE_CURRENT_LIST_DIR}/Fma32_X86.cpp"
           "${CMAKE_CURRENT_LIST_DIR}/Fma64_X86.cpp"
           "${CMAKE_CURRENT_LIST_DIR}/Fpu16_X86.cpp"
+          "${CMAKE_CURRENT_LIST_DIR}/GatherFloat_X86.cpp"
+          "${CMAKE_CURRENT_LIST_DIR}/GatherInt_X86.cpp"
           "${CMAKE_CURRENT_LIST_DIR}/IntAlu128_X86.cpp"
           "${CMAKE_CURRENT_LIST_DIR}/IntAlu256_X86.cpp"
           "${CMAKE_CURRENT_LIST_DIR}/IntMisc128_X86.cpp"

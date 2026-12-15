@@ -273,6 +273,28 @@ GetReadAddress::generate(const Patch &patch, TempManager &temp_manager) const {
       return conv_unique<RelocatableInst>(MovzxrAL(dest),
                                           Lea(dest, reg, 1, dest, 0, 0));
     }
+    // VSIB gather instruction: the index operand is a vector register and
+    // cannot be used in a LEA. Only compute base + disp here, the per-lane
+    // index contribution is handled separately.
+    else if (memIndex >= 0 and needSpecialMemoryHandler(inst) ==
+                                   SpecialMemoryHandler::GATHERInst) {
+      unsigned realMemIndex = memIndex + llvm::X86II::getOperandBias(desc);
+
+      QBDI_REQUIRE_ABORT(realMemIndex + 4 < inst.getNumOperands(),
+                         "Unexpected number of operand {} {}", realMemIndex + 4,
+                         patch);
+      QBDI_REQUIRE_ABORT(inst.getOperand(realMemIndex + 0).isReg(),
+                         "Unexpected operand type {}", patch);
+      QBDI_REQUIRE_ABORT(inst.getOperand(realMemIndex + 3).isImm(),
+                         "Unexpected operand type {}", patch);
+      QBDI_REQUIRE_ABORT(inst.getOperand(realMemIndex + 4).isReg(),
+                         "Unexpected operand type {}", patch);
+
+      return conv_unique<RelocatableInst>(
+          Lea(dest, inst.getOperand(realMemIndex + 0).getReg(), 1, RegLLVM(0),
+              inst.getOperand(realMemIndex + 3).getImm(),
+              inst.getOperand(realMemIndex + 4).getReg()));
+    }
     // Else replace the instruction with a LEA on the same address
     else if (memIndex >= 0) {
       unsigned realMemIndex = memIndex + llvm::X86II::getOperandBias(desc);
@@ -313,6 +335,88 @@ GetReadAddress::generate(const Patch &patch, TempManager &temp_manager) const {
   }
   QBDI_ABORT("Called on an instruction which does not make read access {}",
              patch);
+}
+
+// SaveGatherOperand
+// =================
+
+RelocatableInst::UniquePtrVec
+SaveGatherOperand::generate(const Patch &patch,
+                            TempManager &temp_manager) const {
+  const llvm::MCInst &inst = patch.metadata.inst;
+  GatherInfo info = getGatherInfo(inst);
+
+  const llvm::MCInstrDesc &desc =
+      patch.llvmcpu->getMCII().get(inst.getOpcode());
+  int memIndex = llvm::X86II::getMemoryOperandNo(desc.TSFlags);
+  QBDI_REQUIRE_ABORT(memIndex >= 0, "Unexpected gather instruction {}", patch);
+  unsigned realMemIndex = memIndex + llvm::X86II::getOperandBias(desc);
+  unsigned operandIndex = realMemIndex + 2;
+  unsigned size = info.lanes * info.indexSize;
+
+  QBDI_REQUIRE_ABORT(operandIndex < inst.getNumOperands(),
+                     "Invalid operand {} {}", operandIndex, patch);
+  QBDI_REQUIRE_ABORT(inst.getOperand(operandIndex).isReg(),
+                     "Unexpected operand type {}", patch);
+  QBDI_REQUIRE_ABORT(size == 8 or size == 16 or size == 32,
+                     "Unexpected size {} {}", size, patch);
+
+  RegLLVM reg = inst.getOperand(operandIndex).getReg();
+  unsigned regId = reg.getValue();
+
+  if (size == 8 or size == 16) {
+    QBDI_REQUIRE_ABORT(llvm::X86::XMM0 <= regId and regId <= llvm::X86::XMM15,
+                       "Expected a XMM register for operand {} {}",
+                       operandIndex, patch);
+  } else {
+    QBDI_REQUIRE_ABORT(llvm::X86::YMM0 <= regId and regId <= llvm::X86::YMM15,
+                       "Expected a YMM register for operand {} {}",
+                       operandIndex, patch);
+  }
+
+  return conv_unique<RelocatableInst>(
+      StoreShadowGather::unique(reg, shadow, size));
+}
+
+// GetGatherMask
+// =============
+
+[[maybe_unused]] static bool isXMMorYMMr8_15(unsigned regId) {
+  return (llvm::X86::XMM8 <= regId and regId <= llvm::X86::XMM15) or
+         (llvm::X86::YMM8 <= regId and regId <= llvm::X86::YMM15);
+}
+
+RelocatableInst::UniquePtrVec
+GetGatherMask::generate(const Patch &patch, TempManager &temp_manager) const {
+  const llvm::MCInst &inst = patch.metadata.inst;
+  GatherInfo info = getGatherInfo(inst);
+
+  unsigned operandIndex = inst.getNumOperands() - 1;
+  QBDI_REQUIRE_ABORT(operandIndex < inst.getNumOperands(),
+                     "Invalid operand {} {}", operandIndex, patch);
+  QBDI_REQUIRE_ABORT(inst.getOperand(operandIndex).isReg(),
+                     "Unexpected operand type {}", patch);
+
+  RegLLVM mask = inst.getOperand(operandIndex).getReg();
+  unsigned regId = mask.getValue();
+  bool isYMM = llvm::X86::YMM0 <= regId and regId <= llvm::X86::YMM15;
+  bool isXMM = llvm::X86::XMM0 <= regId and regId <= llvm::X86::XMM15;
+  QBDI_REQUIRE_ABORT(isXMM or isYMM,
+                     "Expected a XMM/YMM register for operand {} {}",
+                     operandIndex, patch);
+
+  Reg dest = temp_manager.getRegForTemp(temp);
+  unsigned size = isXMMorYMMr8_15(regId) ? 5 : 4;
+
+  llvm::MCInst mcInst;
+  if (info.laneValueSize == 4) {
+    mcInst = isYMM ? vmovmskpsyrr(dest, mask) : vmovmskpsrr(dest, mask);
+  } else {
+    mcInst = isYMM ? vmovmskpdyrr(dest, mask) : vmovmskpdrr(dest, mask);
+  }
+
+  return conv_unique<RelocatableInst>(
+      NoRelocSized::unique(std::move(mcInst), size));
 }
 
 // GetWriteAddress

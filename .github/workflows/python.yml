@@ -42,14 +42,14 @@ jobs:
 
     steps:
     - name: Download all wheel
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         pattern: PyQBDI_*
         path: dist/
         merge-multiple: true
 
     - name: Export All wheels
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: All_PyQBDI
         path: dist/*
@@ -73,7 +73,7 @@ jobs:
 
     steps:
     - name: Download all wheel
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         pattern: PyQBDI_*
         path: dist/
@@ -104,7 +104,7 @@ jobs:
 
     steps:
     - name: Download all wheel
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         pattern: PyQBDI_*
         path: dist/
