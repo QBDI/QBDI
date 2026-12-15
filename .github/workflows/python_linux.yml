@@ -16,9 +16,9 @@ jobs:
       QBDI_PLATFORM: 'linux'
     steps:
       - name: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Cache ccache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: cache-ccache
         with:
           path: |
@@ -31,7 +31,7 @@ jobs:
           mkdir -p ~/.ccache
           cp .github/workflows/ccache.conf ~/.ccache/ccache.conf
       - name: Cache third-party
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             third-party
@@ -47,8 +47,9 @@ jobs:
           QBDI_CI_X86_SECCOMP_UNCONFINED: '1'
         run: bash ./docker/ci_python_linux/whl_build.sh ${{ matrix.python-version }}
       - name: Export wheel ${{ matrix.python-version }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: PyQBDI_linux_${{ matrix.QBDI_ARCH }}_python_${{ matrix.python-version }}
           path: outwheel/*
+          archive: false
 

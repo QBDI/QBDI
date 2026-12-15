@@ -19,14 +19,14 @@ jobs:
       QBDI_PLATFORM: 'linux'
     steps:
       - name: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Login to Docker Hub
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Cache ccache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: cache-ccache
         with:
           path: |
@@ -39,13 +39,13 @@ jobs:
           mkdir -p ~/.ccache
           cp .github/workflows/ccache.conf ~/.ccache/ccache.conf
       - name: Cache third-party
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             third-party
           key: QBDI-third-party-${{ hashFiles('**/CMakeLists.txt') }}-${{ hashFiles('**/*.cmake') }}
       - name: Cache test result
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             tools/validation_runner/travis_db
@@ -61,10 +61,11 @@ jobs:
           QBDI_CI_X86_SECCOMP_UNCONFINED: '1'
         run: bash ./docker/ci_linux/qbdi.sh
       - name: Export package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: package_linux_${{ matrix.QBDI_ARCH }}
           path: build/QBDI-*-linux-${{ matrix.QBDI_ARCH }}.tar.gz
+          archive: false
 
   build_ARM_AARCH64:
     runs-on: ubuntu-latest
@@ -76,14 +77,14 @@ jobs:
       QBDI_PLATFORM: 'linux'
     steps:
       - name: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Login to Docker Hub
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Cache ccache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: cache-ccache
         with:
           path: |
@@ -96,13 +97,13 @@ jobs:
           mkdir -p ~/.ccache
           cp .github/workflows/ccache.conf ~/.ccache/ccache.conf
       - name: Cache third-party
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             third-party
           key: QBDI-third-party-${{ hashFiles('**/CMakeLists.txt') }}-${{ hashFiles('**/*.cmake') }}
       - name: Cache test result
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             tools/validation_runner/travis_db
@@ -115,9 +116,10 @@ jobs:
         run: bash ./docker/ci_linux_arm/build_qbdi_linux.sh ${{ matrix.QBDI_ARCH }}
 
       - name: Export package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: package_linux_${{ matrix.QBDI_ARCH }}
           path: build-docker-*/QBDI-*-linux-*.tar.gz
+          archive: false
 
 

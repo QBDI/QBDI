@@ -18,7 +18,7 @@ jobs:
 #      CMAKE_OSX_ARCHITECTURES: "x86_64"
 #    steps:
 #      - name: Set up Python env
-#        uses: actions/setup-python@v5
+#        uses: actions/setup-python@v7
 #        with:
 #          python-version: "3.12"
 #      - name: Install system dependencies
@@ -26,9 +26,9 @@ jobs:
 #          brew install cmake ninja ccache
 #          python3 -m pip install --upgrade pip setuptools wheel
 #      - name: checkout
-#        uses: actions/checkout@v4
+#        uses: actions/checkout@v7
 #      - name: Cache ccache
-#        uses: actions/cache@v4
+#        uses: actions/cache@v6
 #        id: cache-ccache
 #        with:
 #          path: |
@@ -41,7 +41,7 @@ jobs:
 #          mkdir -p ~/.ccache
 #          cp .github/workflows/ccache.conf ~/.ccache/ccache.conf
 #      - name: Cache third-party
-#        uses: actions/cache@v4
+#        uses: actions/cache@v6
 #        with:
 #          path: |
 #            third-party
@@ -64,10 +64,11 @@ jobs:
 #        run: |
 #          ./QBDITest
 #      - name: Export package
-#        uses: actions/upload-artifact@v4
+#        uses: actions/upload-artifact@v7
 #        with:
 #          name: package_macOS_${{ env.QBDI_ARCH }}
 #          path: build/QBDI-*.pkg
+#          archive: false
 
   build-aarch64:
     runs-on: macos-15
@@ -78,7 +79,7 @@ jobs:
       CMAKE_OSX_ARCHITECTURES: "arm64"
     steps:
       - name: Set up Python env
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install system dependencies
@@ -86,9 +87,9 @@ jobs:
           brew install cmake ninja ccache
           python3 -m pip install --upgrade pip setuptools wheel
       - name: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Cache ccache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: cache-ccache
         with:
           path: |
@@ -101,7 +102,7 @@ jobs:
           mkdir -p ~/.ccache
           cp .github/workflows/ccache.conf ~/.ccache/ccache.conf
       - name: Cache third-party
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             third-party
@@ -124,10 +125,11 @@ jobs:
         run: |
           ./QBDITest
       - name: Export package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: package_macOS_${{ env.QBDI_ARCH }}
           path: build/QBDI-*.pkg
+          archive: false
 
   build-aarch64-arm64e:
     runs-on: macos-15
@@ -138,7 +140,7 @@ jobs:
       CMAKE_OSX_ARCHITECTURES: "arm64e"
     steps:
       - name: Set up Python env
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install system dependencies
@@ -146,9 +148,9 @@ jobs:
           brew install cmake ninja ccache
           python3 -m pip install --upgrade pip setuptools wheel
       - name: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Cache ccache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: cache-ccache
         with:
           path: |
@@ -161,7 +163,7 @@ jobs:
           mkdir -p ~/.ccache
           cp .github/workflows/ccache.conf ~/.ccache/ccache.conf
       - name: Cache third-party
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             third-party
@@ -188,7 +190,8 @@ jobs:
       #   run: |
       #     ./QBDITest
       - name: Export package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: package_macOS_${{ env.QBDI_ARCH }}_arm64e
           path: build/QBDI-*.pkg
+          archive: false

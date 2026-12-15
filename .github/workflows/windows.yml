@@ -28,9 +28,9 @@ jobs:
         run: |
           choco install sccache nsis
       - name: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Cache sccache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: cache-sccache
         with:
           path: |
@@ -52,7 +52,7 @@ jobs:
       - name: Start sccache server
         run: sccache --start-server
       - name: Cache third-party
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             third-party
@@ -72,10 +72,11 @@ jobs:
         run: |
           .\QBDITest
       - name: Export package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: package_Windows_${{ matrix.WINDOWS_ARCH }}
           path: build/QBDI-*.exe
+          archive: false
       - name: Stop sccache server
         run: sccache --stop-server
 

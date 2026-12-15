@@ -26,9 +26,9 @@ jobs:
         run: |
           choco install sccache
       - name: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Cache sccache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: cache-sccache
         with:
           path: |
@@ -51,14 +51,14 @@ jobs:
       - name: Start sccache server
         run: sccache --start-server
       - name: Cache third-party
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             third-party
           key: QBDI-third-party-${{ hashFiles('**/CMakeLists.txt') }}-${{ hashFiles('**/*.cmake') }}
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
           allow-prereleases: ${{ matrix.python-version == '3.15' }}
@@ -72,10 +72,11 @@ jobs:
           python -m build -w
 
       - name: Export package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: PyQBDI_windows_${{ matrix.QBDI_ARCH }}_python_${{ matrix.python-version }}
           path: dist\PyQBDI-*.whl
+          archive: false
       - name: Stop sccache server
         run: sccache --stop-server
 
