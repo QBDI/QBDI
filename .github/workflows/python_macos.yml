@@ -5,59 +5,59 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-pyqbdi-x64:
-    runs-on: macos-15-intel
-    strategy:
-      matrix:
-        python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
-      fail-fast: false
-    env:
-      QBDI_PLATFORM: 'macos'
-      QBDI_ARCH: 'X86_64'
-      MACOSX_DEPLOYMENT_TARGET: '10.14'
-      _PYTHON_HOST_PLATFORM: "macosx-10.14-x86_64"
-      CMAKE_OSX_ARCHITECTURES: "x86_64"
-    steps:
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v6
-        with:
-          python-version: ${{ matrix.python-version }}
-          allow-prereleases: ${{ matrix.python-version == '3.15' }}
-      - name: Install system dependencies
-        run: |
-          brew install cmake ninja ccache
-          python3 -m pip install --upgrade pip setuptools wheel build
-      - name: checkout
-        uses: actions/checkout@v4
-      - name: Cache ccache
-        uses: actions/cache@v4
-        id: cache-ccache-python
-        with:
-          path: |
-            ~/.ccache
-          key: ccache-macos-X86_64-${{ hashFiles('.github/workflows/ccache.conf') }}-python-${{ matrix.python-version }}-${{ github.run_number }}
-          restore-keys: |
-            ccache-macos-X86_64-${{ hashFiles('.github/workflows/ccache.conf') }}-python-${{ matrix.python-version }}-
-            ccache-macos-X86_64-${{ hashFiles('.github/workflows/ccache.conf') }}-
-      - if: steps.cache-ccache-python.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ~/.ccache
-          cp .github/workflows/ccache.conf ~/.ccache/ccache.conf
-      - name: Cache third-party
-        uses: actions/cache@v4
-        with:
-          path: |
-            third-party
-          key: QBDI-third-party-${{ hashFiles('**/CMakeLists.txt') }}-${{ hashFiles('**/*.cmake') }}
-      - name: Build PyQBDI ${{ matrix.python-version }}
-        run: |
-          python3 --version
-          python3 -m build -w
-      - name: Export package
-        uses: actions/upload-artifact@v4
-        with:
-          name: PyQBDI_macOS_X86_64_${{ matrix.python-version }}
-          path: dist/*
+#  build-pyqbdi-x64:
+#    runs-on: macos-15-intel
+#    strategy:
+#      matrix:
+#        python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
+#      fail-fast: false
+#    env:
+#      QBDI_PLATFORM: 'macos'
+#      QBDI_ARCH: 'X86_64'
+#      MACOSX_DEPLOYMENT_TARGET: '10.14'
+#      _PYTHON_HOST_PLATFORM: "macosx-10.14-x86_64"
+#      CMAKE_OSX_ARCHITECTURES: "x86_64"
+#    steps:
+#      - name: Set up Python ${{ matrix.python-version }}
+#        uses: actions/setup-python@v6
+#        with:
+#          python-version: ${{ matrix.python-version }}
+#          allow-prereleases: ${{ matrix.python-version == '3.15' }}
+#      - name: Install system dependencies
+#        run: |
+#          brew install cmake ninja ccache
+#          python3 -m pip install --upgrade pip setuptools wheel build
+#      - name: checkout
+#        uses: actions/checkout@v4
+#      - name: Cache ccache
+#        uses: actions/cache@v4
+#        id: cache-ccache-python
+#        with:
+#          path: |
+#            ~/.ccache
+#          key: ccache-macos-X86_64-${{ hashFiles('.github/workflows/ccache.conf') }}-python-${{ matrix.python-version }}-${{ github.run_number }}
+#          restore-keys: |
+#            ccache-macos-X86_64-${{ hashFiles('.github/workflows/ccache.conf') }}-python-${{ matrix.python-version }}-
+#            ccache-macos-X86_64-${{ hashFiles('.github/workflows/ccache.conf') }}-
+#      - if: steps.cache-ccache-python.outputs.cache-hit != 'true'
+#        run: |
+#          mkdir -p ~/.ccache
+#          cp .github/workflows/ccache.conf ~/.ccache/ccache.conf
+#      - name: Cache third-party
+#        uses: actions/cache@v4
+#        with:
+#          path: |
+#            third-party
+#          key: QBDI-third-party-${{ hashFiles('**/CMakeLists.txt') }}-${{ hashFiles('**/*.cmake') }}
+#      - name: Build PyQBDI ${{ matrix.python-version }}
+#        run: |
+#          python3 --version
+#          python3 -m build -w
+#      - name: Export package
+#        uses: actions/upload-artifact@v4
+#        with:
+#          name: PyQBDI_macOS_X86_64_${{ matrix.python-version }}
+#          path: dist/*
 
   build-pyqbdi-aarch64:
     runs-on: macos-15
