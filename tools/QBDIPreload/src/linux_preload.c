@@ -151,8 +151,17 @@ void redirectExec(int signum, siginfo_t *info, void *data) {
   // if not handled, use default handler
   if (status == QBDIPRELOAD_NOT_HANDLED) {
     DEFAULT_HANDLER = true;
-    void *newStack = mmap(NULL, STACK_SIZE, PROT_READ | PROT_WRITE,
-                          MAP_PRIVATE | MAP_ANONYMOUS, 0, 0);
+    long pageSize = sysconf(_SC_PAGESIZE);
+    uint8_t *stackMap =
+        mmap(NULL, STACK_SIZE + 2 * pageSize, PROT_READ | PROT_WRITE,
+             MAP_PRIVATE | MAP_ANONYMOUS, 0, 0);
+    if (stackMap == MAP_FAILED ||
+        mprotect(stackMap, pageSize, PROT_NONE) != 0 ||
+        mprotect(stackMap + pageSize + STACK_SIZE, pageSize, PROT_NONE) != 0) {
+      fprintf(stderr, "Failed to allocate fake stack\n");
+      exit(QBDIPRELOAD_ERR_STARTUP_FAILED);
+    }
+    void *newStack = stackMap + pageSize;
     prepareStack(newStack, STACK_SIZE, uap);
   }
 
