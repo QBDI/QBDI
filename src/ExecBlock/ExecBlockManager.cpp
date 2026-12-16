@@ -324,6 +324,7 @@ void ExecBlockManager::writeBasicBlock(std::vector<Patch> &&basicBlock,
   total_translation_size += translation;
   total_translated_size += translated;
   updateRegionStat(r, translated);
+  llvmCPUs.resetMCContext();
 }
 
 size_t ExecBlockManager::searchRegion(rword address) const {
