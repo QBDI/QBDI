@@ -16,133 +16,95 @@
  * limitations under the License.
  */
 
+#include <set>
+
 #include "callback_python.h"
 #include "pyqbdi.hpp"
 
 namespace QBDI {
 namespace pyQBDI {
 
-// Callback to python managment
-template <typename T>
-struct TrampData {
-public:
-  T cbk;
-  py::object obj;
-  uint32_t id;
+static std::set<VM *> trackedVMs;
 
-  TrampData(const T &cbk, const py::object &obj) : cbk(cbk), obj(obj), id(0) {}
+struct VMDeleter {
+  void operator()(VM *vm) const {
+    trackedVMs.erase(vm);
+    delete vm;
+  }
 };
 
-template <typename T>
-static void removeTrampData(uint32_t n, std::map<uint32_t, T> &map) {
-  auto it = map.find(n);
-  if (it != map.end()) {
-    map.erase(it);
+static void clearAllVMInstrumentations() {
+  for (VM *vm : trackedVMs) {
+    vm->deleteAllInstrumentations();
+    vm->clearAllCache();
   }
+  trackedVMs.clear();
 }
 
-template <typename T>
-static py::object
-addTrampData(uint32_t n, std::map<uint32_t, std::unique_ptr<TrampData<T>>> &map,
-             std::unique_ptr<TrampData<T>> data) {
-  if (n == VMError::INVALID_EVENTID) {
-    return py::cast(VMError::INVALID_EVENTID);
+static py::object trackInstrumentation(VM &vm, uint32_t id) {
+  if (id != VMError::INVALID_EVENTID) {
+    trackedVMs.insert(&vm);
   }
-  map[n] = std::move(data);
-  return py::cast(n);
+  return py::cast(id);
 }
 
-// Map of python callback <=> QBDI number
-static std::map<uint32_t, std::unique_ptr<TrampData<PyInstCallback>>>
-    InstCallbackMap;
-static std::map<uint32_t, std::unique_ptr<TrampData<PyVMCallback>>>
-    VMCallbackMap;
-static std::map<uint32_t, std::unique_ptr<TrampData<PyInstrRuleCallback>>>
-    InstrRuleCallbackMap;
-static std::map<uint32_t,
-                std::vector<std::unique_ptr<TrampData<PyInstCallback>>>>
-    InstrumentInstCallbackMap;
-
-static void clearTrampDataMap() {
-  InstCallbackMap.clear();
-  VMCallbackMap.clear();
-  InstrRuleCallbackMap.clear();
-  InstrumentInstCallbackMap.clear();
-}
-
-// QBDI trampoline for python callback
-static VMAction trampoline_InstCallback(VMInstanceRef vm, GPRState *gprState,
-                                        FPRState *fprState, void *data) {
-  TrampData<PyInstCallback> *cbk =
-      static_cast<TrampData<PyInstCallback> *>(data);
-  VMAction res;
-  try {
-    res = cbk->cbk(vm, gprState, fprState, cbk->obj);
-  } catch (const std::exception &e) {
-    std::cerr << "Error during InstCallback : " << e.what() << std::endl;
-    exit(1);
-  }
-  return res;
-}
-
-static VMAction trampoline_VMCallback(VMInstanceRef vm, const VMState *vmState,
-                                      GPRState *gprState, FPRState *fprState,
-                                      void *data) {
-  TrampData<PyVMCallback> *cbk = static_cast<TrampData<PyVMCallback> *>(data);
-  VMAction res;
-  try {
-    res = cbk->cbk(vm, vmState, gprState, fprState, cbk->obj);
-  } catch (const std::exception &e) {
-    std::cerr << "Error during VMCallback : " << e.what() << std::endl;
-    exit(1);
-  }
-  return res;
-}
-
-static std::vector<InstrRuleDataCBK>
-trampoline_InstrRuleCallback(VMInstanceRef vm, const InstAnalysis *analysis,
-                             void *data) {
-  TrampData<PyInstrRuleCallback> *cbk =
-      static_cast<TrampData<PyInstrRuleCallback> *>(data);
-  std::vector<InstrRuleDataCBKPython> resCB;
-  try {
-    resCB = cbk->cbk(vm, analysis, cbk->obj);
-  } catch (const std::exception &e) {
-    std::cerr << "Error during InstrRuleCallback : " << e.what() << std::endl;
-    exit(1);
-  }
-  std::vector<InstrRuleDataCBK> res;
-  if (resCB.size() == 0) {
+static InstCbLambda makeInstCbLambda(PyInstCallback cbk, py::object obj) {
+  return [cbk, obj](VMInstanceRef vm, GPRState *gprState,
+                    FPRState *fprState) mutable {
+    VMAction res;
+    try {
+      res = cbk(vm, gprState, fprState, obj);
+    } catch (const std::exception &e) {
+      std::cerr << "Error during InstCallback : " << e.what() << std::endl;
+      exit(1);
+    }
     return res;
-  }
-  if (InstrumentInstCallbackMap.count(cbk->id) == 0) {
-    InstrumentInstCallbackMap[cbk->id] =
-        std::vector<std::unique_ptr<TrampData<PyInstCallback>>>{};
-  }
-  auto it = InstrumentInstCallbackMap.find(cbk->id);
-  assert(it == InstrumentInstCallbackMap.end());
-  auto &vec = it->second;
+  };
+}
 
-  for (const InstrRuleDataCBKPython &cb : resCB) {
-    std::unique_ptr<TrampData<PyInstCallback>> data{
-        new TrampData<PyInstCallback>(cb.cbk, cb.data)};
-    data->id = cbk->id;
-    res.emplace_back(cb.position, trampoline_InstCallback,
-                     static_cast<void *>(data.get()), cb.priority);
-    vec.push_back(std::move(data));
-  }
+static VMCbLambda makeVMCbLambda(PyVMCallback cbk, py::object obj) {
+  return [cbk, obj](VMInstanceRef vm, const VMState *vmState,
+                    GPRState *gprState, FPRState *fprState) mutable {
+    VMAction res;
+    try {
+      res = cbk(vm, vmState, gprState, fprState, obj);
+    } catch (const std::exception &e) {
+      std::cerr << "Error during VMCallback : " << e.what() << std::endl;
+      exit(1);
+    }
+    return res;
+  };
+}
 
-  return res;
+static InstrRuleCbLambda makeInstrRuleCbLambda(PyInstrRuleCallback cbk,
+                                               py::object obj) {
+  return [cbk, obj](VMInstanceRef vm, const InstAnalysis *analysis) mutable {
+    std::vector<InstrRuleDataCBKPython> resCB;
+    try {
+      resCB = cbk(vm, analysis, obj);
+    } catch (const std::exception &e) {
+      std::cerr << "Error during InstrRuleCallback : " << e.what() << std::endl;
+      exit(1);
+    }
+    std::vector<InstrRuleDataCBK> res;
+    for (const InstrRuleDataCBKPython &cb : resCB) {
+      res.emplace_back(cb.position, makeInstCbLambda(cb.cbk, cb.data),
+                       cb.priority);
+    }
+    return res;
+  };
 }
 
 void init_binding_VM(py::module_ &m) {
 
   py::module_ atexit = py::module_::import("atexit");
-  atexit.attr("register")(std::function<void()>(clearTrampDataMap));
+  atexit.attr("register")(std::function<void()>(clearAllVMInstrumentations));
 
-  py::class_<VM>(m, "VM")
-      .def(py::init<const std::string &, const std::vector<std::string> &,
-                    Options>(),
+  py::class_<VM, std::unique_ptr<VM, VMDeleter>>(m, "VM")
+      .def(py::init([](const std::string &cpu,
+                       const std::vector<std::string> &mattrs, Options opts) {
+             return std::unique_ptr<VM, VMDeleter>(new VM(cpu, mattrs, opts));
+           }),
            "Construct a new VM for a given CPU with specific attributes",
            "cpu"_a = "", "mattrs"_a = std::vector<std::string>(),
            "options"_a = NO_OPT)
@@ -203,12 +165,8 @@ void init_binding_VM(py::module_ &m) {
           "addInstrRule",
           [](VM &vm, PyInstrRuleCallback &cbk, AnalysisType type,
              py::object &obj) {
-            std::unique_ptr<TrampData<PyInstrRuleCallback>> data{
-                new TrampData<PyInstrRuleCallback>(cbk, obj)};
-            uint32_t n = vm.addInstrRule(&trampoline_InstrRuleCallback, type,
-                                         static_cast<void *>(data.get()));
-            data->id = n;
-            return addTrampData(n, InstrRuleCallbackMap, std::move(data));
+            uint32_t n = vm.addInstrRule(makeInstrRuleCbLambda(cbk, obj), type);
+            return trackInstrumentation(vm, n);
           },
           "Add a custom instrumentation rule to the VM.", "cbk"_a, "type"_a,
           "data"_a)
@@ -216,13 +174,9 @@ void init_binding_VM(py::module_ &m) {
           "addInstrRuleRange",
           [](VM &vm, rword start, rword end, PyInstrRuleCallback &cbk,
              AnalysisType type, py::object &obj) {
-            std::unique_ptr<TrampData<PyInstrRuleCallback>> data{
-                new TrampData<PyInstrRuleCallback>(cbk, obj)};
-            uint32_t n =
-                vm.addInstrRuleRange(start, end, &trampoline_InstrRuleCallback,
-                                     type, static_cast<void *>(data.get()));
-            data->id = n;
-            return addTrampData(n, InstrRuleCallbackMap, std::move(data));
+            uint32_t n = vm.addInstrRuleRange(
+                start, end, makeInstrRuleCbLambda(cbk, obj), type);
+            return trackInstrumentation(vm, n);
           },
           "Add a custom instrumentation rule to the VM on a specify range.",
           "start"_a, "end"_a, "cbk"_a, "type"_a, "data"_a)
@@ -230,13 +184,9 @@ void init_binding_VM(py::module_ &m) {
           "addMnemonicCB",
           [](VM &vm, const char *mnemonic, InstPosition pos,
              PyInstCallback &cbk, py::object &obj, int priority) {
-            std::unique_ptr<TrampData<PyInstCallback>> data{
-                new TrampData<PyInstCallback>(cbk, obj)};
-            uint32_t n =
-                vm.addMnemonicCB(mnemonic, pos, &trampoline_InstCallback,
-                                 static_cast<void *>(data.get()), priority);
-            data->id = n;
-            return addTrampData(n, InstCallbackMap, std::move(data));
+            uint32_t n = vm.addMnemonicCB(mnemonic, pos,
+                                          makeInstCbLambda(cbk, obj), priority);
+            return trackInstrumentation(vm, n);
           },
           "Register a callback event if the instruction matches the mnemonic.",
           "mnemonic"_a, "pos"_a, "cbk"_a, "data"_a,
@@ -245,13 +195,9 @@ void init_binding_VM(py::module_ &m) {
           "addCodeCB",
           [](VM &vm, InstPosition pos, PyInstCallback &cbk, py::object &obj,
              int priority) {
-            std::unique_ptr<TrampData<PyInstCallback>> data{
-                new TrampData<PyInstCallback>(cbk, obj)};
             uint32_t n =
-                vm.addCodeCB(pos, &trampoline_InstCallback,
-                             static_cast<void *>(data.get()), priority);
-            data->id = n;
-            return addTrampData(n, InstCallbackMap, std::move(data));
+                vm.addCodeCB(pos, makeInstCbLambda(cbk, obj), priority);
+            return trackInstrumentation(vm, n);
           },
           "Register a callback event for every instruction executed.", "pos"_a,
           "cbk"_a, "data"_a, "priority"_a = PRIORITY_DEFAULT)
@@ -259,13 +205,9 @@ void init_binding_VM(py::module_ &m) {
           "addCodeAddrCB",
           [](VM &vm, rword address, InstPosition pos, PyInstCallback &cbk,
              py::object &obj, int priority) {
-            std::unique_ptr<TrampData<PyInstCallback>> data{
-                new TrampData<PyInstCallback>(cbk, obj)};
-            uint32_t n =
-                vm.addCodeAddrCB(address, pos, &trampoline_InstCallback,
-                                 static_cast<void *>(data.get()), priority);
-            data->id = n;
-            return addTrampData(n, InstCallbackMap, std::move(data));
+            uint32_t n = vm.addCodeAddrCB(address, pos,
+                                          makeInstCbLambda(cbk, obj), priority);
+            return trackInstrumentation(vm, n);
           },
           "Register a callback for when a specific address is executed.",
           "address"_a, "pos"_a, "cbk"_a, "data"_a,
@@ -274,13 +216,9 @@ void init_binding_VM(py::module_ &m) {
           "addCodeRangeCB",
           [](VM &vm, rword start, rword end, InstPosition pos,
              PyInstCallback &cbk, py::object &obj, int priority) {
-            std::unique_ptr<TrampData<PyInstCallback>> data{
-                new TrampData<PyInstCallback>(cbk, obj)};
-            uint32_t n =
-                vm.addCodeRangeCB(start, end, pos, &trampoline_InstCallback,
-                                  static_cast<void *>(data.get()), priority);
-            data->id = n;
-            return addTrampData(n, InstCallbackMap, std::move(data));
+            uint32_t n = vm.addCodeRangeCB(
+                start, end, pos, makeInstCbLambda(cbk, obj), priority);
+            return trackInstrumentation(vm, n);
           },
           "Register a callback for when a specific address range is executed.",
           "start"_a, "end"_a, "pos"_a, "cbk"_a, "data"_a,
@@ -289,13 +227,9 @@ void init_binding_VM(py::module_ &m) {
           "addMemAccessCB",
           [](VM &vm, MemoryAccessType type, PyInstCallback &cbk,
              py::object &obj, int priority) {
-            std::unique_ptr<TrampData<PyInstCallback>> data{
-                new TrampData<PyInstCallback>(cbk, obj)};
             uint32_t n =
-                vm.addMemAccessCB(type, &trampoline_InstCallback,
-                                  static_cast<void *>(data.get()), priority);
-            data->id = n;
-            return addTrampData(n, InstCallbackMap, std::move(data));
+                vm.addMemAccessCB(type, makeInstCbLambda(cbk, obj), priority);
+            return trackInstrumentation(vm, n);
           },
           "Register a callback event for every memory access matching the type "
           "bitfield made by the instructions.",
@@ -304,12 +238,9 @@ void init_binding_VM(py::module_ &m) {
           "addMemAddrCB",
           [](VM &vm, rword address, MemoryAccessType type, PyInstCallback &cbk,
              py::object &obj) {
-            std::unique_ptr<TrampData<PyInstCallback>> data{
-                new TrampData<PyInstCallback>(cbk, obj)};
             uint32_t n =
-                vm.addMemAddrCB(address, type, &trampoline_InstCallback,
-                                static_cast<void *>(data.get()));
-            return addTrampData(n, InstCallbackMap, std::move(data));
+                vm.addMemAddrCB(address, type, makeInstCbLambda(cbk, obj));
+            return trackInstrumentation(vm, n);
           },
           "Add a virtual callback which is triggered for any memory access at "
           "a specific address "
@@ -322,13 +253,9 @@ void init_binding_VM(py::module_ &m) {
           "addMemRangeCB",
           [](VM &vm, rword start, rword end, MemoryAccessType type,
              PyInstCallback &cbk, py::object &obj) {
-            std::unique_ptr<TrampData<PyInstCallback>> data{
-                new TrampData<PyInstCallback>(cbk, obj)};
             uint32_t n =
-                vm.addMemRangeCB(start, end, type, &trampoline_InstCallback,
-                                 static_cast<void *>(data.get()));
-            data->id = n;
-            return addTrampData(n, InstCallbackMap, std::move(data));
+                vm.addMemRangeCB(start, end, type, makeInstCbLambda(cbk, obj));
+            return trackInstrumentation(vm, n);
           },
           "Add a virtual callback which is triggered for any memory access at "
           "a specific address range "
@@ -340,31 +267,18 @@ void init_binding_VM(py::module_ &m) {
       .def(
           "addVMEventCB",
           [](VM &vm, VMEvent mask, PyVMCallback &cbk, py::object &obj) {
-            std::unique_ptr<TrampData<PyVMCallback>> data{
-                new TrampData<PyVMCallback>(cbk, obj)};
-            uint32_t n = vm.addVMEventCB(mask, &trampoline_VMCallback,
-                                         static_cast<void *>(data.get()));
-            data->id = n;
-            return addTrampData(n, VMCallbackMap, std::move(data));
+            uint32_t n = vm.addVMEventCB(mask, makeVMCbLambda(cbk, obj));
+            return trackInstrumentation(vm, n);
           },
           "Register a callback event for a specific VM event.", "mask"_a,
           "cbk"_a, "data"_a)
       .def(
           "deleteInstrumentation",
-          [](VM &vm, uint32_t id) {
-            vm.deleteInstrumentation(id);
-            removeTrampData(id, InstCallbackMap);
-            removeTrampData(id, VMCallbackMap);
-            removeTrampData(id, InstrRuleCallbackMap);
-            removeTrampData(id, InstrumentInstCallbackMap);
-          },
+          [](VM &vm, uint32_t id) { vm.deleteInstrumentation(id); },
           "Remove an instrumentation.", "id"_a)
       .def(
           "deleteAllInstrumentations",
-          [](VM &vm) {
-            vm.deleteAllInstrumentations();
-            clearTrampDataMap();
-          },
+          [](VM &vm) { vm.deleteAllInstrumentations(); },
           "Remove all the registered instrumentations.")
       .def(
           "getInstAnalysis",
