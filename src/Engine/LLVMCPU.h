@@ -94,6 +94,8 @@ public:
 
   std::string showInst(const llvm::MCInst &inst, rword address) const;
 
+  void resetMCContext() const;
+
   const char *getInstOpcodeName(const llvm::MCInst &inst) const;
 
   const char *getInstOpcodeName(unsigned opcode) const;
@@ -153,6 +155,8 @@ public:
   bool hasOptions(Options opts) const { return (getOptions() & opts) == opts; }
 
   void setOptions(Options opts);
+
+  void resetMCContext() const;
 
   const LLVMCPU &getCPU(CPUMode mode) const { return *llvmcpu[mode]; }
 };

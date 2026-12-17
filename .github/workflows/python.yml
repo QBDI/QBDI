@@ -62,7 +62,7 @@ jobs:
     - build_pyqbdi_windows
     runs-on: ubuntu-latest
 
-    if: ${{ github.event_name == 'push' && github.ref_name == 'dev-next' && github.ref_type == 'branch' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref_name == 'dev-next' && github.ref_type == 'branch' }}
 
     environment:
       name: test

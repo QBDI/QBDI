@@ -54,6 +54,23 @@ PYBIND11_EMBEDDED_MODULE(pyqbdi, m) {
 
 namespace py = pybind11;
 
+#if PY_VERSION_HEX >= 0x030E0100 && !defined(_WIN32)
+static void protectCurrentStack() {
+  QBDI::rword sp = reinterpret_cast<QBDI::rword>(__builtin_frame_address(0));
+
+  for (const QBDI::MemoryMap &m : QBDI::getCurrentProcessMaps(true)) {
+    if (m.range.start() <= sp && sp < m.range.end()) {
+      PyUnstable_ThreadState_SetStackProtection(
+          PyThreadState_Get(), reinterpret_cast<void *>(m.range.start()),
+          m.range.end() - m.range.start());
+      return;
+    }
+  }
+}
+#else
+static void protectCurrentStack() {}
+#endif
+
 /* Init the QBDIPreload */
 QBDIPRELOAD_INIT;
 
@@ -83,6 +100,7 @@ int QBDI::qbdipreload_on_main(int argc, char **argv) {
   }
 
   py::initialize_interpreter();
+  protectCurrentStack();
   {
     // need to initialize sys module after initialize_interpreter()
     py::module_ sys = py::module_::import("sys");

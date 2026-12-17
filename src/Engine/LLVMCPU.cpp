@@ -81,6 +81,12 @@ void LLVMCPUs::setOptions(Options opts) {
   }
 }
 
+void LLVMCPUs::resetMCContext() const {
+  for (int i = 0; i < CPUMode::COUNT; i++) {
+    llvmcpu[i]->resetMCContext();
+  }
+}
+
 LLVMCPU::LLVMCPU(const std::string &_cpu, const std::string &_arch,
                  const std::vector<std::string> &_mattrs, Options opts,
                  CPUMode cpumode)
@@ -239,6 +245,8 @@ void LLVMCPU::writeInstruction(const llvm::MCInst &inst,
   QBDI_DEBUG("Assembly result for 0x{:x} is: {:n}", address,
              spdlog::to_hex(buffRef));
 }
+
+void LLVMCPU::resetMCContext() const { MCTX->reset(); }
 
 std::string LLVMCPU::showInst(const llvm::MCInst &inst, rword address) const {
   std::string out;

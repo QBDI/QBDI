@@ -416,9 +416,10 @@ kern_return_t redirectExec(mach_port_t exception_port, mach_port_t thread,
     DEFAULT_HANDLER = true;
 
     // Allocating fake stack
-    void *newStack = NULL;
+    mach_vm_size_t pageSize = (mach_vm_size_t)sysconf(_SC_PAGESIZE);
+    mach_vm_address_t stackMap = 0;
     kr =
-        mach_vm_map(task, (mach_vm_address_t *)&newStack, STACK_SIZE, 0,
+        mach_vm_map(task, &stackMap, STACK_SIZE + 2 * pageSize, 0,
                     VM_FLAGS_ANYWHERE, MEMORY_OBJECT_NULL, 0, false,
                     VM_PROT_READ | VM_PROT_WRITE, VM_PROT_ALL, VM_INHERIT_COPY);
     if (kr != KERN_SUCCESS) {
@@ -426,6 +427,18 @@ kern_return_t redirectExec(mach_port_t exception_port, mach_port_t thread,
               mach_error_string(kr));
       exit(QBDIPRELOAD_ERR_STARTUP_FAILED);
     }
+    // Guard pages before and after the fake stack
+    kr = mach_vm_protect(task, stackMap, pageSize, false, VM_PROT_NONE);
+    if (kr == KERN_SUCCESS) {
+      kr = mach_vm_protect(task, stackMap + pageSize + STACK_SIZE, pageSize,
+                           false, VM_PROT_NONE);
+    }
+    if (kr != KERN_SUCCESS) {
+      fprintf(stderr, "Failed to protect fake stack: %s\n",
+              mach_error_string(kr));
+      exit(QBDIPRELOAD_ERR_STARTUP_FAILED);
+    }
+    void *newStack = (void *)(stackMap + pageSize);
 
     // Swapping to fake stack
     prepareStack(newStack, STACK_SIZE, &threadState);
