@@ -29,8 +29,9 @@
 #include "Utility/LogSys.h"
 #include "Utility/System.h"
 
-extern void qbdi_runCodeBlock(void *codeBlock,
-                              QBDI::rword execflags) asm("__qbdi_runCodeBlock")
+extern void qbdi_runCodeBlock(void *codeBlock, QBDI::rword execflags,
+                              QBDI::FPRState *fprState,
+                              QBDI::rword useD16D31) asm("__qbdi_runCodeBlock")
     __attribute__((target("arm")));
 
 namespace QBDI {
@@ -81,6 +82,16 @@ void ExecBlock::run() {
 
   context->savedPC = globalCtx->gprState.pc;
 
+  static_assert(offsetof(FPRState, fpscr) == 256);
+  FPRState *fprState = llvmCPUs.hasOptions(Options::OPT_DISABLE_FPR)
+                           ? nullptr
+                           : &globalCtx->fprState;
+#if QBDI_NUM_FPR == 32
+  rword useD16D31 = llvmCPUs.hasOptions(Options::OPT_DISABLE_D16_D31) ? 0 : 1;
+#else
+  rword useD16D31 = 0;
+#endif
+
   if (srInfo.cpuMode == CPUMode::Thumb) {
     // Set BaseValue in ScratchRegister
     context->scratchRegisterValue =
@@ -91,10 +102,12 @@ void ExecBlock::run() {
     // Restore errno and Execute
     if (not llvmCPUs.hasOptions(Options::OPT_DISABLE_ERRNO_BACKUP)) {
       errno = vminstance->getErrno();
-      qbdi_runCodeBlock(codeBlock.base(), context->executeFlags);
+      qbdi_runCodeBlock(codeBlock.base(), context->executeFlags, fprState,
+                        useD16D31);
       vminstance->setErrno(errno);
     } else {
-      qbdi_runCodeBlock(codeBlock.base(), context->executeFlags);
+      qbdi_runCodeBlock(codeBlock.base(), context->executeFlags, fprState,
+                        useD16D31);
     }
 
     // Restore
@@ -104,10 +117,12 @@ void ExecBlock::run() {
     // Restore errno and Execute
     if (not llvmCPUs.hasOptions(Options::OPT_DISABLE_ERRNO_BACKUP)) {
       errno = vminstance->getErrno();
-      qbdi_runCodeBlock(codeBlock.base(), context->executeFlags);
+      qbdi_runCodeBlock(codeBlock.base(), context->executeFlags, fprState,
+                        useD16D31);
       vminstance->setErrno(errno);
     } else {
-      qbdi_runCodeBlock(codeBlock.base(), context->executeFlags);
+      qbdi_runCodeBlock(codeBlock.base(), context->executeFlags, fprState,
+                        useD16D31);
     }
   }
   globalCtx->gprState.pc = context->savedPC;

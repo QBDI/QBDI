@@ -120,10 +120,6 @@ llvm::MCInst t2ldmdb(RegLLVM base, unsigned int regMask, bool wback);
 llvm::MCInst t2ldmdb(RegLLVM base, unsigned int regMask, bool wback,
                      unsigned cond);
 
-llvm::MCInst vldmia(RegLLVM base, RegLLVM reg, unsigned int nreg, bool wback);
-llvm::MCInst vldmia(RegLLVM base, RegLLVM reg, unsigned int nreg, bool wback,
-                    unsigned cond);
-
 // StoreInst
 llvm::MCInst pushr1(RegLLVM reg, unsigned cond);
 
@@ -149,10 +145,6 @@ llvm::MCInst t2stmia(RegLLVM base, unsigned int regMask, bool wback,
 llvm::MCInst t2stmdb(RegLLVM base, unsigned int regMask, bool wback);
 llvm::MCInst t2stmdb(RegLLVM base, unsigned int regMask, bool wback,
                      unsigned cond);
-
-llvm::MCInst vstmia(RegLLVM base, RegLLVM reg, unsigned int nreg, bool wback);
-llvm::MCInst vstmia(RegLLVM base, RegLLVM reg, unsigned int nreg, bool wback,
-                    unsigned cond);
 
 // mov register - register
 
@@ -192,11 +184,6 @@ llvm::MCInst t2mrs(RegLLVM dst);
 llvm::MCInst t2mrs(RegLLVM dst, unsigned cond);
 llvm::MCInst t2msr(RegLLVM dst);
 llvm::MCInst t2msr(RegLLVM dst, unsigned cond);
-
-llvm::MCInst vmrs(RegLLVM dst);
-llvm::MCInst vmrs(RegLLVM dst, unsigned cond);
-llvm::MCInst vmsr(RegLLVM dst);
-llvm::MCInst vmsr(RegLLVM dst, unsigned cond);
 
 // get relative address
 
@@ -308,17 +295,9 @@ std::unique_ptr<RelocatableInst>
 LdmIA(CPUMode cpuMode, RegLLVM base, unsigned int regMask, bool wback = false);
 std::unique_ptr<RelocatableInst>
 StmIA(CPUMode cpuMode, RegLLVM base, unsigned int regMask, bool wback = false);
-std::unique_ptr<RelocatableInst> VLdmIA(CPUMode cpuMode, RegLLVM base,
-                                        unsigned int reg, unsigned int nreg,
-                                        bool wback = false);
-std::unique_ptr<RelocatableInst> VStmIA(CPUMode cpuMode, RegLLVM base,
-                                        unsigned int reg, unsigned int nreg,
-                                        bool wback = false);
 
 std::unique_ptr<RelocatableInst> Mrs(CPUMode cpuMode, Reg reg);
 std::unique_ptr<RelocatableInst> Msr(CPUMode cpuMode, Reg reg);
-std::unique_ptr<RelocatableInst> Vmrs(CPUMode cpuMode, Reg reg);
-std::unique_ptr<RelocatableInst> Vmsr(CPUMode cpuMode, Reg reg);
 std::unique_ptr<RelocatableInst> Bkpt(CPUMode cpuMode, unsigned int value);
 
 std::unique_ptr<RelocatableInst> T2it(CPUMode cpuMode, unsigned int cond,

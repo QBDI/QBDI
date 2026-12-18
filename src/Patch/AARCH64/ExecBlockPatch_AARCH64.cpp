@@ -33,7 +33,6 @@
 namespace QBDI {
 
 RelocatableInst::UniquePtrVec getExecBlockPrologue(const LLVMCPU &llvmcpu) {
-  Options opts = llvmcpu.getOptions();
   RelocatableInst::UniquePtrVec prologue;
 
   prologue.push_back(BTIc());
@@ -55,35 +54,7 @@ RelocatableInst::UniquePtrVec getExecBlockPrologue(const LLVMCPU &llvmcpu) {
   prologue.push_back(
       Ldr(Reg(0), Reg(28), Constant(offsetof(Context, ptrGlobalContext))));
 
-  if ((opts & Options::OPT_DISABLE_FPR) == 0) {
-    // Restore SIMD
-    // ============
-    static_assert(offsetof(GlobalContext, fprState.v0) == 0);
-    prologue.push_back(Ld1PostInc(llvm::AArch64::Q0_Q1_Q2_Q3, Reg(0)));
-    prologue.push_back(Ld1PostInc(llvm::AArch64::Q4_Q5_Q6_Q7, Reg(0)));
-    prologue.push_back(Ld1PostInc(llvm::AArch64::Q8_Q9_Q10_Q11, Reg(0)));
-    prologue.push_back(Ld1PostInc(llvm::AArch64::Q12_Q13_Q14_Q15, Reg(0)));
-    prologue.push_back(Ld1PostInc(llvm::AArch64::Q16_Q17_Q18_Q19, Reg(0)));
-    prologue.push_back(Ld1PostInc(llvm::AArch64::Q20_Q21_Q22_Q23, Reg(0)));
-    prologue.push_back(Ld1PostInc(llvm::AArch64::Q24_Q25_Q26_Q27, Reg(0)));
-    prologue.push_back(Ld1PostInc(llvm::AArch64::Q28_Q29_Q30_Q31, Reg(0)));
-
-    // Restore FPCR and FPSR
-    // =====================
-    static_assert(offsetof(FPRState, fpcr) + 8 == offsetof(FPRState, fpsr));
-    static_assert(offsetof(GlobalContext, fprState.fpcr) ==
-                  offsetof(GlobalContext, fprState.v31) + sizeof(__uint128_t));
-    prologue.push_back(LdpPost(Reg(1), Reg(2), Reg(0), Constant(16)));
-    prologue.push_back(WriteFPCR(Reg(1)));
-    prologue.push_back(WriteFPSR(Reg(2)));
-
-    // Reg(0) now points to &GlobalContext::gprState
-    static_assert(offsetof(GlobalContext, gprState) ==
-                  offsetof(GlobalContext, fprState) + sizeof(FPRState));
-  } else {
-    prologue.push_back(
-        Add(Reg(0), Reg(0), Constant(offsetof(GlobalContext, gprState))));
-  }
+  static_assert(offsetof(GlobalContext, gprState) == 0);
 
   // Restore Stack and NZCV
   // ======================
@@ -125,7 +96,6 @@ RelocatableInst::UniquePtrVec getExecBlockPrologue(const LLVMCPU &llvmcpu) {
 }
 
 RelocatableInst::UniquePtrVec getExecBlockEpilogue(const LLVMCPU &llvmcpu) {
-  Options opts = llvmcpu.getOptions();
   RelocatableInst::UniquePtrVec epilogue;
 
   // X28 is used to address the DataBlock
@@ -142,8 +112,7 @@ RelocatableInst::UniquePtrVec getExecBlockEpilogue(const LLVMCPU &llvmcpu) {
 
   epilogue.push_back(
       Ldr(Reg(0), Reg(28), Constant(offsetof(Context, ptrGlobalContext))));
-  epilogue.push_back(
-      Add(Reg(0), Reg(0), Constant(offsetof(GlobalContext, gprState))));
+  static_assert(offsetof(GlobalContext, gprState) == 0);
 
   for (unsigned i = 2; i < 28; i += 2) {
     if constexpr (is_macos or is_ios) {
@@ -173,41 +142,6 @@ RelocatableInst::UniquePtrVec getExecBlockEpilogue(const LLVMCPU &llvmcpu) {
   epilogue.push_back(ReadNZCV(Reg(2)));
   epilogue.push_back(Mov(Reg(1), Reg(REG_SP)));
   epilogue.push_back(Stp(Reg(1), Reg(2), Reg(0), offsetof(GPRState, sp)));
-
-  if ((opts & Options::OPT_DISABLE_FPR) == 0) {
-    // Save FPCR and FPSR
-    // ==================
-    static_assert(offsetof(FPRState, fpcr) + 8 == offsetof(FPRState, fpsr));
-    static_assert(offsetof(GlobalContext, fprState.v0) == 0);
-
-    // Reg(0) currently points to &GlobalContext::gprState; move it back to
-    // &GlobalContext::fprState
-    epilogue.push_back(
-        Add(Reg(0), Reg(0),
-            Constant(-static_cast<sword>(offsetof(GlobalContext, gprState)))));
-
-    // Get FPCR and FPSR
-    // =================
-    epilogue.push_back(ReadFPCR(Reg(1)));
-    epilogue.push_back(ReadFPSR(Reg(2)));
-
-    // Save FPR
-    // ========
-    epilogue.push_back(St1PostInc(llvm::AArch64::Q0_Q1_Q2_Q3, Reg(0)));
-    epilogue.push_back(St1PostInc(llvm::AArch64::Q4_Q5_Q6_Q7, Reg(0)));
-    epilogue.push_back(St1PostInc(llvm::AArch64::Q8_Q9_Q10_Q11, Reg(0)));
-    epilogue.push_back(St1PostInc(llvm::AArch64::Q12_Q13_Q14_Q15, Reg(0)));
-    epilogue.push_back(St1PostInc(llvm::AArch64::Q16_Q17_Q18_Q19, Reg(0)));
-    epilogue.push_back(St1PostInc(llvm::AArch64::Q20_Q21_Q22_Q23, Reg(0)));
-    epilogue.push_back(St1PostInc(llvm::AArch64::Q24_Q25_Q26_Q27, Reg(0)));
-    epilogue.push_back(St1PostInc(llvm::AArch64::Q28_Q29_Q30_Q31, Reg(0)));
-
-    // Set FPCR and FPSR
-    // =================
-    static_assert(offsetof(GlobalContext, fprState.fpcr) ==
-                  offsetof(GlobalContext, fprState.v31) + sizeof(__uint128_t));
-    epilogue.push_back(Stp(Reg(1), Reg(2), Reg(0), 0));
-  }
 
   // Restore Host SP
   // ===============

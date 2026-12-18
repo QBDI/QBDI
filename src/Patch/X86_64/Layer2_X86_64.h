@@ -95,16 +95,6 @@ llvm::MCInst jmp64m(RegLLVM base, rword offset);
 
 llvm::MCInst jmp(rword offset);
 
-llvm::MCInst fxsave(RegLLVM base, rword offset);
-
-llvm::MCInst fxrstor(RegLLVM base, rword offset);
-
-llvm::MCInst vextractf128(RegLLVM base, rword offset, RegLLVM src,
-                          uint8_t regoffset);
-
-llvm::MCInst vinsertf128(RegLLVM dst, RegLLVM base, rword offset,
-                         uint8_t regoffset);
-
 llvm::MCInst push32r(RegLLVM reg);
 
 llvm::MCInst push64r(RegLLVM reg);
@@ -155,21 +145,11 @@ llvm::MCInst xor64rr(RegLLVM dst, RegLLVM src);
 
 std::unique_ptr<RelocatableInst> JmpM(Offset offset);
 
-std::unique_ptr<RelocatableInst> Fxsave(RegLLVM base, rword offset);
-
-std::unique_ptr<RelocatableInst> Fxrstor(RegLLVM base, rword offset);
-
 std::unique_ptr<RelocatableInst> LoadRegOffset(RegLLVM dst, RegLLVM base,
                                                rword offset);
 
 std::unique_ptr<RelocatableInst> SaveRegOffset(RegLLVM src, RegLLVM base,
                                                rword offset);
-
-std::unique_ptr<RelocatableInst> Vextractf128(RegLLVM base, rword offset,
-                                              RegLLVM src, Constant regoffset);
-
-std::unique_ptr<RelocatableInst> Vinsertf128(RegLLVM dst, RegLLVM base,
-                                             rword offset, Constant regoffset);
 
 std::unique_ptr<RelocatableInst> Pushr(Reg reg);
 

@@ -31,14 +31,17 @@
 #include "ExecBlock/X86_64/Context_X86_64.h"
 #include "Patch/Patch.h"
 #include "Patch/RelocatableInst.h"
+#include "Patch/X86_64/ExecBlockFlags_X86_64.h"
 #include "Utility/LogSys.h"
 #include "Utility/System.h"
 
 #if defined(QBDI_PLATFORM_WINDOWS)
-extern "C" void qbdi_runCodeBlock(void *codeBlock, QBDI::rword execflags);
+extern "C" void qbdi_runCodeBlock(void *codeBlock, QBDI::rword execflags,
+                                  QBDI::FPRState *fprState);
 #else
-extern void qbdi_runCodeBlock(void *codeBlock,
-                              QBDI::rword execflags) asm("__qbdi_runCodeBlock");
+extern void
+qbdi_runCodeBlock(void *codeBlock, QBDI::rword execflags,
+                  QBDI::FPRState *fprState) asm("__qbdi_runCodeBlock");
 #endif
 
 static const uint32_t MINIMAL_BLOCK_SIZE = 64;
@@ -81,12 +84,21 @@ void ExecBlock::run() {
 #else
   context->savedPC = globalCtx->gprState.eip;
 #endif
+  static const bool hostHasAVX = isHostCPUFeaturePresent("avx");
+  static_assert(ExecBlockFlags::needAVX == 1 and ExecBlockFlags::needFPU == 2,
+                "qbdi_runCodeBlock uses literal ExecBlockFlags values");
+  static_assert(offsetof(FPRState, ymm0) == 512,
+                "qbdi_runCodeBlock uses a literal offset for ymm0");
+  rword execFlags = context->executeFlags;
+  if (not hostHasAVX) {
+    execFlags &= ~static_cast<rword>(ExecBlockFlags::needAVX);
+  }
   if (not llvmCPUs.hasOptions(Options::OPT_DISABLE_ERRNO_BACKUP)) {
     errno = vminstance->getErrno();
-    qbdi_runCodeBlock(codeBlock.base(), context->executeFlags);
+    qbdi_runCodeBlock(codeBlock.base(), execFlags, &globalCtx->fprState);
     vminstance->setErrno(errno);
   } else {
-    qbdi_runCodeBlock(codeBlock.base(), context->executeFlags);
+    qbdi_runCodeBlock(codeBlock.base(), execFlags, &globalCtx->fprState);
   }
 #ifdef QBDI_ARCH_X86_64
   globalCtx->gprState.rip = context->savedPC;

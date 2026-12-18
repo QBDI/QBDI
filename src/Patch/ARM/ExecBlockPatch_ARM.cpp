@@ -48,39 +48,11 @@ RelocatableInst::UniquePtrVec getExecBlockPrologue(const LLVMCPU &llvmcpu) {
   // set R0 to the address of the dataBlock
   append(prologue, SetDataBlockAddress(Reg(0)).genReloc(llvmcpu));
 
-  // load ptrGlobalContext in R1
+  // set R0 to the address of the GlobalContext (begin of GPRState)
+  // ===============================================================
+  static_assert(offsetof(GlobalContext, gprState) == 0);
   prologue.push_back(NoReloc::unique(
-      ldri12(Reg(1), Reg(0), offsetof(Context, ptrGlobalContext))));
-
-  if (not llvmcpu.hasOptions(Options::OPT_DISABLE_FPR)) {
-    // load fpscr in R2
-    prologue.push_back(NoReloc::unique(
-        ldri12(Reg(2), Reg(1), offsetof(GlobalContext, fprState.fpscr))));
-
-    // Restore FPR
-    // ===========
-    static_assert(offsetof(GlobalContext, fprState.vreg.d[0]) == 0);
-    prologue.push_back(VLdmIA(CPUMode::ARM, Reg(1), 0, 16, true));
-#if QBDI_NUM_FPR == 32
-    if (not llvmcpu.hasOptions(Options::OPT_DISABLE_D16_D31)) {
-      prologue.push_back(VLdmIA(CPUMode::ARM, Reg(1), 16, 16));
-    }
-#endif
-
-    // Restore FPSCR
-    // =============
-    prologue.push_back(Vmsr(CPUMode::ARM, Reg(2)));
-
-    // set R0 at the begin of GPRState. R1 was advanced by 16 D-registers
-    // (128 bytes) through the writeback above.
-    prologue.push_back(
-        Add(CPUMode::ARM, Reg(0), Reg(1),
-            Constant(offsetof(GlobalContext, gprState) - 16 * 8)));
-  } else {
-    // set R0 at the begin of GPRState
-    prologue.push_back(Add(CPUMode::ARM, Reg(0), Reg(1),
-                           Constant(offsetof(GlobalContext, gprState))));
-  }
+      ldri12(Reg(0), Reg(0), offsetof(Context, ptrGlobalContext))));
 
   // Restore CPSR
   // ============
@@ -137,30 +109,6 @@ RelocatableInst::UniquePtrVec getExecBlockEpilogue(const LLVMCPU &llvmcpu) {
       NoReloc::unique(stri12(Reg(1), Reg(0),
                              offsetof(GlobalContext, gprState.r0) -
                                  offsetof(GlobalContext, gprState.r1))));
-
-  if (not llvmcpu.hasOptions(Options::OPT_DISABLE_FPR)) {
-    // set R1 at the begin of FPRState. R0 still points at
-    // GlobalContext::gprState.r1, so relocate it by subtraction instead of
-    // reloading ptrGlobalContext.
-    epilogue.push_back(Add(
-        CPUMode::ARM, Reg(1), Reg(0),
-        Constant(-static_cast<sword>(offsetof(GlobalContext, gprState.r1)))));
-    // Restore FPSCR
-    // =============
-    epilogue.push_back(Vmrs(CPUMode::ARM, Reg(2)));
-    epilogue.push_back(NoReloc::unique(
-        stri12(Reg(2), Reg(1), offsetof(GlobalContext, fprState.fpscr))));
-
-    // Save FPR
-    // ========
-    static_assert(offsetof(GlobalContext, fprState.vreg.d[0]) == 0);
-    epilogue.push_back(VStmIA(CPUMode::ARM, Reg(1), 0, 16, true));
-#if QBDI_NUM_FPR == 32
-    if (not llvmcpu.hasOptions(Options::OPT_DISABLE_D16_D31)) {
-      epilogue.push_back(VStmIA(CPUMode::ARM, Reg(1), 16, 16));
-    }
-#endif
-  }
 
   // Restore host SP
   // ===============

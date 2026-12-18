@@ -35,10 +35,12 @@
 #include "Utility/System.h"
 
 #if defined(QBDI_PLATFORM_WINDOWS)
-extern "C" void qbdi_runCodeBlock(void *codeBlock, QBDI::rword execflags);
+extern "C" void qbdi_runCodeBlock(void *codeBlock, QBDI::rword execflags,
+                                  QBDI::FPRState *fprState);
 #else
-extern void qbdi_runCodeBlock(void *codeBlock,
-                              QBDI::rword execflags) asm("__qbdi_runCodeBlock");
+extern void
+qbdi_runCodeBlock(void *codeBlock, QBDI::rword execflags,
+                  QBDI::FPRState *fprState) asm("__qbdi_runCodeBlock");
 #endif
 
 namespace QBDI {
@@ -90,12 +92,15 @@ void ExecBlock::run() {
 
   // Restore errno and Execute
   // Note: codeBlock.base() is currently not an authenticated pointer
+  FPRState *fprState = llvmCPUs.hasOptions(Options::OPT_DISABLE_FPR)
+                           ? nullptr
+                           : &globalCtx->fprState;
   if (not llvmCPUs.hasOptions(Options::OPT_DISABLE_ERRNO_BACKUP)) {
     errno = vminstance->getErrno();
-    qbdi_runCodeBlock(codeBlock.base(), context->executeFlags);
+    qbdi_runCodeBlock(codeBlock.base(), context->executeFlags, fprState);
     vminstance->setErrno(errno);
   } else {
-    qbdi_runCodeBlock(codeBlock.base(), context->executeFlags);
+    qbdi_runCodeBlock(codeBlock.base(), context->executeFlags, fprState);
   }
 
   // Restore

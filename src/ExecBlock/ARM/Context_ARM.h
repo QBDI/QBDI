@@ -47,8 +47,8 @@ struct QBDI_ALIGNED(4) Context {
 };
 
 struct GlobalContext {
-  FPRState fprState{};
   GPRState gprState{};
+  FPRState fprState{};
 };
 
 } // namespace QBDI

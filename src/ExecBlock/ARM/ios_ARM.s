@@ -29,8 +29,33 @@ __qbdi_runCodeBlock:
     // save FPRs
     vpush {s0-s7}
     vpush {s16-s31}
+    // restore FPRState (r2 is null when FPR are disabled)
+    // r3 is non-zero when d16-d31 are used
+    cmp r2, #0
+    beq Lqbdi_skip_fpr_restore
+    ldr r12, [r2, #256]
+    vldmia r2!, {d0-d15}
+    cmp r3, #0
+    beq Lqbdi_skip_d16_d31_restore
+    vldmia r2, {d16-d31}
+Lqbdi_skip_d16_d31_restore:
+    vmsr fpscr, r12
+Lqbdi_skip_fpr_restore:
     // call block
     blx r0;
+    // backup FPRState, r2 and r3 are reloaded from the saved GPR (after s0-s7 and s16-s31)
+    ldr r2, [sp, #104]
+    cmp r2, #0
+    beq Lqbdi_skip_fpr_backup
+    vmrs r12, fpscr
+    str r12, [r2, #256]
+    vstmia r2!, {d0-d15}
+    ldr r3, [sp, #108]
+    cmp r3, #0
+    beq Lqbdi_skip_d16_d31_backup
+    vstmia r2, {d16-d31}
+Lqbdi_skip_d16_d31_backup:
+Lqbdi_skip_fpr_backup:
     // restore FPRs
     vpop    {s16-s31}
     vpop    {s0-s7}
