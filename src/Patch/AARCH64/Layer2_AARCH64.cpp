@@ -29,26 +29,6 @@ namespace QBDI {
 
 unsigned format_as(ShiftExtendType type) { return fmt::underlying(type); }
 
-llvm::MCInst st1_post_inc(RegLLVM regs, RegLLVM base) {
-  llvm::MCInst inst;
-  inst.setOpcode(llvm::AArch64::ST1Fourv2d_POST);
-  inst.addOperand(llvm::MCOperand::createReg(base.getValue()));
-  inst.addOperand(llvm::MCOperand::createReg(regs.getValue()));
-  inst.addOperand(llvm::MCOperand::createReg(base.getValue()));
-  inst.addOperand(llvm::MCOperand::createReg(llvm::AArch64::XZR));
-  return inst;
-}
-
-llvm::MCInst ld1_post_inc(RegLLVM regs, RegLLVM base) {
-  llvm::MCInst inst;
-  inst.setOpcode(llvm::AArch64::LD1Fourv2d_POST);
-  inst.addOperand(llvm::MCOperand::createReg(base.getValue()));
-  inst.addOperand(llvm::MCOperand::createReg(regs.getValue()));
-  inst.addOperand(llvm::MCOperand::createReg(base.getValue()));
-  inst.addOperand(llvm::MCOperand::createReg(llvm::AArch64::XZR));
-  return inst;
-}
-
 llvm::MCInst addr(RegLLVM dst, RegLLVM src) { return addr(dst, dst, src); }
 
 llvm::MCInst addr(RegLLVM dst, RegLLVM src1, RegLLVM src2) {
@@ -470,23 +450,6 @@ llvm::MCInst ldr_post_inc(RegLLVM dest, RegLLVM base, sword imm) {
   return inst;
 }
 
-llvm::MCInst ldp_post_inc(RegLLVM dest1, RegLLVM dest2, RegLLVM base,
-                          sword imm) {
-  QBDI_REQUIRE_ABORT(imm % 8 == 0, "Must be a multiple of 8; (current : {})",
-                     imm);
-  QBDI_REQUIRE_ABORT(-512 <= imm and imm <= 504,
-                     "Must be in the range [-512, 504]; (current : {})", imm);
-
-  llvm::MCInst inst;
-  inst.setOpcode(llvm::AArch64::LDPXpost);
-  inst.addOperand(llvm::MCOperand::createReg(base.getValue()));
-  inst.addOperand(llvm::MCOperand::createReg(dest1.getValue()));
-  inst.addOperand(llvm::MCOperand::createReg(dest2.getValue()));
-  inst.addOperand(llvm::MCOperand::createReg(base.getValue()));
-  inst.addOperand(llvm::MCOperand::createImm(imm / 8));
-  return inst;
-}
-
 llvm::MCInst str(RegLLVM src, RegLLVM base, rword offset) {
   sword soffset = static_cast<sword>(offset);
   if (offset % 8 == 0 and soffset >= 0) {
@@ -745,14 +708,6 @@ llvm::MCInst pacib171615() {
 
 // =================================================
 
-RelocatableInst::UniquePtr Ld1PostInc(RegLLVM regs, RegLLVM base) {
-  return NoReloc::unique(ld1_post_inc(regs, base));
-}
-
-RelocatableInst::UniquePtr St1PostInc(RegLLVM regs, RegLLVM base) {
-  return NoReloc::unique(st1_post_inc(regs, base));
-}
-
 RelocatableInst::UniquePtr Add(RegLLVM dst, RegLLVM src, Constant val) {
   sword sval = static_cast<sword>(val);
   if (sval < 0) {
@@ -904,11 +859,6 @@ RelocatableInst::UniquePtr Ldp(RegLLVM dest1, RegLLVM dest2, RegLLVM base,
   return NoReloc::unique(ldp(dest1, dest2, base, offset));
 }
 
-RelocatableInst::UniquePtr LdpPost(RegLLVM dest1, RegLLVM dest2, RegLLVM base,
-                                   Constant imm) {
-  return NoReloc::unique(ldp_post_inc(dest1, dest2, base, imm));
-}
-
 RelocatableInst::UniquePtr Str(RegLLVM reg, RegLLVM base, Offset offset) {
   return NoReloc::unique(str(reg, base, offset));
 }
@@ -952,22 +902,6 @@ RelocatableInst::UniquePtr ReadNZCV(RegLLVM reg) {
 
 RelocatableInst::UniquePtr WriteNZCV(RegLLVM reg) {
   return NoReloc::unique(msr(llvm::AArch64SysReg::NZCV, reg));
-}
-
-RelocatableInst::UniquePtr ReadFPCR(RegLLVM reg) {
-  return NoReloc::unique(mrs(reg, llvm::AArch64SysReg::FPCR));
-}
-
-RelocatableInst::UniquePtr WriteFPCR(RegLLVM reg) {
-  return NoReloc::unique(msr(llvm::AArch64SysReg::FPCR, reg));
-}
-
-RelocatableInst::UniquePtr ReadFPSR(RegLLVM reg) {
-  return NoReloc::unique(mrs(reg, llvm::AArch64SysReg::FPSR));
-}
-
-RelocatableInst::UniquePtr WriteFPSR(RegLLVM reg) {
-  return NoReloc::unique(msr(llvm::AArch64SysReg::FPSR, reg));
 }
 
 RelocatableInst::UniquePtr Mov(RegLLVM dst, RegLLVM src) {

@@ -46,9 +46,6 @@ unsigned format_as(ShiftExtendType type);
 
 // low level layer 2
 
-llvm::MCInst ld1_post_inc(RegLLVM regs, RegLLVM base);
-llvm::MCInst st1_post_inc(RegLLVM regs, RegLLVM base);
-
 llvm::MCInst addr(RegLLVM dst, RegLLVM src);
 llvm::MCInst addr(RegLLVM dst, RegLLVM src1, RegLLVM src2);
 llvm::MCInst addr(RegLLVM dst, RegLLVM src1, RegLLVM src2, ShiftExtendType type,
@@ -87,8 +84,6 @@ llvm::MCInst ldxpw(RegLLVM dest1, RegLLVM dest2, RegLLVM addr);
 llvm::MCInst ldxp(RegLLVM dest1, RegLLVM dest2, RegLLVM addr);
 llvm::MCInst ldp(RegLLVM dest1, RegLLVM dest2, RegLLVM base, sword offset);
 llvm::MCInst ldr_post_inc(RegLLVM dest, RegLLVM base, sword imm);
-llvm::MCInst ldp_post_inc(RegLLVM dest1, RegLLVM dest2, RegLLVM base,
-                          sword imm);
 
 llvm::MCInst str(RegLLVM src, RegLLVM base, rword offset);
 llvm::MCInst stri(RegLLVM src, RegLLVM base, sword offset);
@@ -133,9 +128,6 @@ llvm::MCInst pacib171615();
 
 // high level layer 2
 
-std::unique_ptr<RelocatableInst> Ld1PostInc(RegLLVM regs, RegLLVM base);
-std::unique_ptr<RelocatableInst> St1PostInc(RegLLVM regs, RegLLVM base);
-
 std::unique_ptr<RelocatableInst> Add(RegLLVM dst, RegLLVM src, Constant val);
 std::vector<std::unique_ptr<RelocatableInst>> Addc(RegLLVM dst, RegLLVM src,
                                                    Constant val, RegLLVM temp);
@@ -172,8 +164,6 @@ std::unique_ptr<RelocatableInst> LdrPost(RegLLVM dest, RegLLVM base,
                                          Constant imm);
 std::unique_ptr<RelocatableInst> Ldp(RegLLVM dest1, RegLLVM dest2, RegLLVM base,
                                      Offset offset);
-std::unique_ptr<RelocatableInst> LdpPost(RegLLVM dest1, RegLLVM dest2,
-                                         RegLLVM base, Constant imm);
 
 std::unique_ptr<RelocatableInst> Str(RegLLVM reg, RegLLVM base, Offset offset);
 std::unique_ptr<RelocatableInst> Str(RegLLVM reg, Offset offset);
@@ -191,12 +181,6 @@ std::unique_ptr<RelocatableInst> WriteSRinTPIDR();
 
 std::unique_ptr<RelocatableInst> ReadNZCV(RegLLVM reg);
 std::unique_ptr<RelocatableInst> WriteNZCV(RegLLVM reg);
-
-std::unique_ptr<RelocatableInst> ReadFPCR(RegLLVM reg);
-std::unique_ptr<RelocatableInst> WriteFPCR(RegLLVM reg);
-
-std::unique_ptr<RelocatableInst> ReadFPSR(RegLLVM reg);
-std::unique_ptr<RelocatableInst> WriteFPSR(RegLLVM reg);
 
 std::unique_ptr<RelocatableInst> Mov(RegLLVM dst, RegLLVM src);
 std::unique_ptr<RelocatableInst> Mov(RegLLVM dst, Constant constant);

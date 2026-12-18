@@ -620,35 +620,6 @@ llvm::MCInst t2ldmdb(RegLLVM base, unsigned int regMask, bool wback,
   return inst;
 }
 
-llvm::MCInst vldmia(RegLLVM base, RegLLVM reg, unsigned int nreg, bool wback) {
-  return vldmia(base, reg, nreg, wback, llvm::ARMCC::AL);
-}
-
-llvm::MCInst vldmia(RegLLVM base, RegLLVM reg, unsigned int nreg, bool wback,
-                    unsigned cond) {
-  llvm::MCInst inst;
-  QBDI_REQUIRE_ABORT(0 < nreg and nreg <= 16,
-                     "Invalid number of register to load: {}", nreg);
-  QBDI_REQUIRE_ABORT(llvm::ARM::D0 <= reg.getValue() and
-                         reg.getValue() + (nreg - 1) <= llvm::ARM::D31,
-                     "Invalid register to load (D{} ({}), {})",
-                     reg.getValue() - llvm::ARM::D0, reg.getValue(), nreg);
-
-  if (wback) {
-    inst.setOpcode(llvm::ARM::VLDMDIA_UPD);
-    inst.addOperand(llvm::MCOperand::createReg(base.getValue()));
-  } else {
-    inst.setOpcode(llvm::ARM::VLDMDIA);
-  }
-  inst.addOperand(llvm::MCOperand::createReg(base.getValue()));
-  inst.addOperand(llvm::MCOperand::createImm(cond));
-  inst.addOperand(llvm::MCOperand::createReg(getCondReg(cond)));
-  for (unsigned int i = 0; i < nreg; i++) {
-    inst.addOperand(llvm::MCOperand::createReg(reg.getValue() + i));
-  }
-  return inst;
-}
-
 // StoreInst
 
 llvm::MCInst pushr1(RegLLVM reg, unsigned cond) {
@@ -840,35 +811,6 @@ llvm::MCInst t2stmdb(RegLLVM base, unsigned int regMask, bool wback,
     inst.setOpcode(llvm::ARM::t2STMDB);
   }
   ldmstmCommon(inst, base, regMask, cond);
-  return inst;
-}
-
-llvm::MCInst vstmia(RegLLVM base, RegLLVM reg, unsigned int nreg, bool wback) {
-  return vstmia(base, reg, nreg, wback, llvm::ARMCC::AL);
-}
-
-llvm::MCInst vstmia(RegLLVM base, RegLLVM reg, unsigned int nreg, bool wback,
-                    unsigned cond) {
-  llvm::MCInst inst;
-  QBDI_REQUIRE_ABORT(0 < nreg and nreg <= 16,
-                     "Invalid number of register to store: {}", nreg);
-  QBDI_REQUIRE_ABORT(llvm::ARM::D0 <= reg.getValue() and
-                         reg.getValue() + (nreg - 1) <= llvm::ARM::D31,
-                     "Invalid register to store (D{} ({}), {})",
-                     reg.getValue() - llvm::ARM::D0, reg.getValue(), nreg);
-
-  if (wback) {
-    inst.setOpcode(llvm::ARM::VSTMDIA_UPD);
-    inst.addOperand(llvm::MCOperand::createReg(base.getValue()));
-  } else {
-    inst.setOpcode(llvm::ARM::VSTMDIA);
-  }
-  inst.addOperand(llvm::MCOperand::createReg(base.getValue()));
-  inst.addOperand(llvm::MCOperand::createImm(cond));
-  inst.addOperand(llvm::MCOperand::createReg(getCondReg(cond)));
-  for (unsigned int i = 0; i < nreg; i++) {
-    inst.addOperand(llvm::MCOperand::createReg(reg.getValue() + i));
-  }
   return inst;
 }
 
@@ -1100,32 +1042,6 @@ llvm::MCInst t2msr(RegLLVM dst, unsigned cond) {
 
   inst.setOpcode(llvm::ARM::t2MSR_AR);
   inst.addOperand(llvm::MCOperand::createImm(/* APSR_nzcvqg */ 0xc));
-  inst.addOperand(llvm::MCOperand::createReg(dst.getValue()));
-  inst.addOperand(llvm::MCOperand::createImm(cond));
-  inst.addOperand(llvm::MCOperand::createReg(getCondReg(cond)));
-
-  return inst;
-}
-
-llvm::MCInst vmrs(RegLLVM dst) { return vmrs(dst, llvm::ARMCC::AL); }
-
-llvm::MCInst vmrs(RegLLVM dst, unsigned cond) {
-  llvm::MCInst inst;
-
-  inst.setOpcode(llvm::ARM::VMRS);
-  inst.addOperand(llvm::MCOperand::createReg(dst.getValue()));
-  inst.addOperand(llvm::MCOperand::createImm(cond));
-  inst.addOperand(llvm::MCOperand::createReg(getCondReg(cond)));
-
-  return inst;
-}
-
-llvm::MCInst vmsr(RegLLVM dst) { return vmsr(dst, llvm::ARMCC::AL); }
-
-llvm::MCInst vmsr(RegLLVM dst, unsigned cond) {
-  llvm::MCInst inst;
-
-  inst.setOpcode(llvm::ARM::VMSR);
   inst.addOperand(llvm::MCOperand::createReg(dst.getValue()));
   inst.addOperand(llvm::MCOperand::createImm(cond));
   inst.addOperand(llvm::MCOperand::createReg(getCondReg(cond)));
@@ -1722,22 +1638,6 @@ RelocatableInst::UniquePtr StmIA(CPUMode cpuMode, RegLLVM base,
   return NoReloc::unique(stmia(base, regMask, wback));
 }
 
-RelocatableInst::UniquePtr VLdmIA(CPUMode cpuMode, RegLLVM base,
-                                  unsigned int reg, unsigned int nreg,
-                                  bool wback) {
-  QBDI_REQUIRE_ABORT(cpuMode == CPUMode::ARM, "Available only in ARM mode");
-
-  return NoReloc::unique(vldmia(base, llvm::ARM::D0 + reg, nreg, wback));
-}
-
-RelocatableInst::UniquePtr VStmIA(CPUMode cpuMode, RegLLVM base,
-                                  unsigned int reg, unsigned int nreg,
-                                  bool wback) {
-  QBDI_REQUIRE_ABORT(cpuMode == CPUMode::ARM, "Available only in ARM mode");
-
-  return NoReloc::unique(vstmia(base, llvm::ARM::D0 + reg, nreg, wback));
-}
-
 RelocatableInst::UniquePtr Mrs(CPUMode cpuMode, Reg reg) {
   if (cpuMode == CPUMode::ARM) {
     return NoReloc::unique(mrs(reg));
@@ -1752,18 +1652,6 @@ RelocatableInst::UniquePtr Msr(CPUMode cpuMode, Reg reg) {
   } else {
     return NoReloc::unique(t2msr(reg));
   }
-}
-
-RelocatableInst::UniquePtr Vmrs(CPUMode cpuMode, Reg reg) {
-  QBDI_REQUIRE_ABORT(cpuMode == CPUMode::ARM, "Available only in ARM mode");
-
-  return NoReloc::unique(vmrs(reg));
-}
-
-RelocatableInst::UniquePtr Vmsr(CPUMode cpuMode, Reg reg) {
-  QBDI_REQUIRE_ABORT(cpuMode == CPUMode::ARM, "Available only in ARM mode");
-
-  return NoReloc::unique(vmsr(reg));
 }
 
 RelocatableInst::UniquePtr Bkpt(CPUMode cpuMode, unsigned int value) {

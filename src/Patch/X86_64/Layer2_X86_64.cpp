@@ -352,65 +352,6 @@ llvm::MCInst jmp(rword offset) {
   return inst;
 }
 
-llvm::MCInst fxsave(RegLLVM base, rword offset) {
-  llvm::MCInst inst;
-
-  inst.setOpcode(llvm::X86::FXSAVE);
-  inst.addOperand(llvm::MCOperand::createReg(base.getValue()));
-  inst.addOperand(llvm::MCOperand::createImm(1));
-  inst.addOperand(llvm::MCOperand::createReg(0));
-  inst.addOperand(llvm::MCOperand::createImm(offset));
-  inst.addOperand(llvm::MCOperand::createReg(0));
-
-  return inst;
-}
-
-llvm::MCInst fxrstor(RegLLVM base, rword offset) {
-  llvm::MCInst inst;
-
-  inst.setOpcode(llvm::X86::FXRSTOR);
-  inst.addOperand(llvm::MCOperand::createReg(base.getValue()));
-  inst.addOperand(llvm::MCOperand::createImm(1));
-  inst.addOperand(llvm::MCOperand::createReg(0));
-  inst.addOperand(llvm::MCOperand::createImm(offset));
-  inst.addOperand(llvm::MCOperand::createReg(0));
-
-  return inst;
-}
-
-llvm::MCInst vextractf128(RegLLVM base, rword offset, RegLLVM src,
-                          uint8_t regoffset) {
-  llvm::MCInst inst;
-
-  inst.setOpcode(llvm::X86::VEXTRACTF128mri);
-  inst.addOperand(llvm::MCOperand::createReg(base.getValue()));
-  inst.addOperand(llvm::MCOperand::createImm(1));
-  inst.addOperand(llvm::MCOperand::createReg(0));
-  inst.addOperand(llvm::MCOperand::createImm(offset));
-  inst.addOperand(llvm::MCOperand::createReg(0));
-  inst.addOperand(llvm::MCOperand::createReg(src.getValue()));
-  inst.addOperand(llvm::MCOperand::createImm(regoffset));
-
-  return inst;
-}
-
-llvm::MCInst vinsertf128(RegLLVM dst, RegLLVM base, rword offset,
-                         uint8_t regoffset) {
-  llvm::MCInst inst;
-
-  inst.setOpcode(llvm::X86::VINSERTF128rmi);
-  inst.addOperand(llvm::MCOperand::createReg(dst.getValue()));
-  inst.addOperand(llvm::MCOperand::createReg(dst.getValue()));
-  inst.addOperand(llvm::MCOperand::createReg(base.getValue()));
-  inst.addOperand(llvm::MCOperand::createImm(1));
-  inst.addOperand(llvm::MCOperand::createReg(0));
-  inst.addOperand(llvm::MCOperand::createImm(offset));
-  inst.addOperand(llvm::MCOperand::createReg(0));
-  inst.addOperand(llvm::MCOperand::createImm(regoffset));
-
-  return inst;
-}
-
 llvm::MCInst push32r(RegLLVM reg) {
   llvm::MCInst inst;
 
@@ -703,18 +644,6 @@ RelocatableInst::UniquePtr JmpM(Offset offset) {
     return DataBlockAbsRel::unique(jmp32m(0, 0), 3, offset, 6);
 }
 
-RelocatableInst::UniquePtr Fxsave(RegLLVM base, rword offset) {
-  return NoRelocSized::unique(fxsave(base, offset),
-                              lenInstLEAtype(base, 0, offset, 0) +
-                                  ((is_x86_64) ? 0 : 1));
-}
-
-RelocatableInst::UniquePtr Fxrstor(RegLLVM base, rword offset) {
-  return NoRelocSized::unique(fxrstor(base, offset),
-                              lenInstLEAtype(base, 0, offset, 0) +
-                                  ((is_x86_64) ? 0 : 1));
-}
-
 RelocatableInst::UniquePtr LoadRegOffset(RegLLVM dst, RegLLVM base,
                                          rword offset) {
   if constexpr (is_x86_64)
@@ -733,16 +662,6 @@ RelocatableInst::UniquePtr SaveRegOffset(RegLLVM src, RegLLVM base,
   else
     return NoRelocSized::unique(mov32mr(base, 1, 0, offset, 0, src),
                                 lenInstLEAtype(base, 0, offset, 0));
-}
-
-RelocatableInst::UniquePtr Vextractf128(RegLLVM base, rword offset, RegLLVM src,
-                                        Constant regoffset) {
-  return NoRelocSized::unique(vextractf128(base, offset, src, regoffset), 10);
-}
-
-RelocatableInst::UniquePtr Vinsertf128(RegLLVM dst, RegLLVM base, rword offset,
-                                       Constant regoffset) {
-  return NoRelocSized::unique(vinsertf128(dst, base, offset, regoffset), 10);
 }
 
 RelocatableInst::UniquePtr Pushr(Reg reg) {
